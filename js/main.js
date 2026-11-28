@@ -36,6 +36,7 @@
     S.plane = Physics.newPlane(S.stats);
     S.world = Physics.newWorld(S.stats);
     S.trail = []; S.particles = []; S.floaters = [];
+    S.trailFx = G.Trails.newState();
     S.aim.active = false; S.aim.preview = [];
     S.endTimer = 0; S.banked = false; S.acc = 0;
     S.drawAngle = null;
@@ -532,13 +533,21 @@
       Physics.generate(S.world, Math.max(p.x + 60, Renderer.cam.left + W / Renderer.cam.ppm + 12), p.state === 'aim' ? S.stats.launchHeight : p.y - Physics.ground(p.x));
       if (p.state === 'aim') Physics.collect(S.world, p, S.stats, dt); // fait bouger oiseaux et montgolfières
       for (let i = S.floaters.length - 1; i >= 0; i--) { S.floaters[i].life -= dt; if (S.floaters[i].life <= 0) S.floaters.splice(i, 1); }
+      // traînée à particules : émise juste derrière la queue de l'avion
+      {
+        const sp = Math.hypot(p.vx, p.vy) || 1, Lm = Math.max(38, Math.min(64, 2.2 * Renderer.cam.ppm)) / Renderer.cam.ppm;
+        G.Trails.update(S.trailFx, S.look.trail, {
+          x: p.x - (p.vx / sp) * Lm * 0.48, y: p.y - (p.vy / sp) * Lm * 0.48, vx: p.vx, vy: p.vy,
+          on: p.state === 'flying', boost: p.boosting,
+        }, (p.slowT > 0 ? 0.4 : 1) * dt, S.time);
+      }
       Renderer.updateCamera(p, S.stats, dt, false);
       UI.updateHud(p, S.stats, S.record, liveMoney());
     }
 
     if (p) {
       Renderer.draw({
-        plane: p, stats: S.stats, world: S.world, map: S.map, trail: S.trail, particles: S.particles, floaters: S.floaters, look: S.look,
+        plane: p, stats: S.stats, world: S.world, map: S.map, trailFx: S.trailFx, trail: S.trail, particles: S.particles, floaters: S.floaters, look: S.look,
         aim: S.mode === 'play' && p.state === 'aim' ? S.aim : null,
         time: S.time, record: S.record, lastDistance: S.lastDistance, paused: S.paused || S.mode !== 'play',
         get drawAngle() { return S.drawAngle; }, set drawAngle(v) { S.drawAngle = v; },

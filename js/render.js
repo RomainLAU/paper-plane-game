@@ -1843,6 +1843,11 @@
       ctx.lineTo(-L * 0.42, L * 0.04);
       ctx.fill();
     }
+    // panache de réacteur (traînées « flammes »)
+    if (p.state === 'flying' && p.crumple < 0.95) {
+      const sp = Math.hypot(p.vx, p.vy);
+      G.Trails.drawAttached(ctx, look.trail, L, time, p.boosting ? 1 : Math.min(0.7, sp / 50));
+    }
     G.Planes.draw(ctx, L, look, time, p.crumple, p.burnt);
     // Effet "plané" : petites lignes d'air sur l'aile
     if (p.gliding && p.state === 'flying') {
@@ -2005,6 +2010,7 @@
     if (night > 0) { ctx.fillStyle = `rgba(10,16,55,${night * 0.38})`; ctx.fillRect(0, 0, W, H); }
     drawPickups(st.world, st.time);
     drawTrail(st.trail, st.look, st.time);
+    if (st.trailFx) G.Trails.draw(ctx, st.trailFx, st.look.trail, { sx, sy, ppm: cam.ppm }, st.time);
     drawParticles(st.particles);
     if (st.floaters) drawFloaters(st.floaters);
     let angle;

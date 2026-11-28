@@ -298,11 +298,16 @@
     const trailMinis = [...document.querySelectorAll('#tab-plane canvas.mini-trail')].map(tcv => {
       const tw = tcv.clientWidth || 72, th = tcv.clientHeight || 26;
       tcv.width = tw * dpr; tcv.height = th * dpr;
-      return { c: tcv.getContext('2d'), w: tw, h: th, tr: G.Planes.TRAILS.find(x => x.id === tcv.dataset.t) };
+      return { c: tcv.getContext('2d'), w: tw, h: th, tr: G.Planes.TRAILS.find(x => x.id === tcv.dataset.t), fx: G.Trails.newState() };
     });
+    const pv = G.Trails.newState();
+    let last = t0, wx = 0;
+    const SPEED = 14;
     const frame = now => {
       if (!document.body.contains(cv) || currentTab !== 'plane' || $('menu').classList.contains('hidden')) return;
       const t = (now - t0) / 1000;
+      const fdt = Math.min(0.05, (now - last) / 1000); last = now;
+      wx += SPEED * fdt;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       const g = c.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, '#9fd2ff'); g.addColorStop(1, '#e6f4ff');
@@ -318,9 +323,17 @@
       const n = 30, pts = [];
       for (let i = 0; i < n; i++) pts.push({ x: px - L * 0.45 - (n - i) * 5.5, y: h * 0.5 + Math.sin((t - (n - i) * 0.035) * 2) * 8 + 2 });
       G.Planes.drawTrail(c, pts, look.trail, t, 1);
+      // particules : on simule un avion qui avance à vitesse constante
+      {
+        const S = 9, wy = Math.sin(t * 2) * 8 / S, vy = Math.cos(t * 2) * 16 / S;
+        const view = { sx: X => px + (X - wx) * S, sy: Y => py - (Y - wy) * S, ppm: 12 };
+        G.Trails.update(pv, look.trail, { x: wx - (L * 0.48) / S, y: wy, vx: SPEED, vy, on: true }, fdt, t);
+        G.Trails.draw(c, pv, look.trail, view, t);
+      }
       c.save();
       c.translate(px, py);
       c.rotate(-Math.cos(t * 2) * 0.12);
+      G.Trails.drawAttached(c, look.trail, L, t, 0.3, 0.55);
       G.Planes.draw(c, L, look, t);
       c.restore();
       // miniatures des traînées
@@ -332,6 +345,12 @@
         const mp = [];
         for (let i = 0; i < 22; i++) mp.push({ x: 4 + i * (tw - 14) / 21, y: th * 0.5 + Math.sin(t * 2 + i * 0.25) * 3 });
         G.Planes.drawTrail(x, mp, tc.tr, t, 0.8);
+        // particules et flammes en miniature
+        const S = 4.5, ex = tw - 8, ey = th * 0.5;
+        const view = { sx: X => ex + (X - wx) * S, sy: Y => ey - Y * S, ppm: 7 };
+        G.Trails.update(tc.fx, tc.tr, { x: wx, y: 0, vx: SPEED, vy: 0, on: true }, fdt, t);
+        G.Trails.draw(x, tc.fx, tc.tr, view, t);
+        if (G.Trails.isFlame(tc.tr)) { x.save(); x.translate(ex + 0.44 * 34, ey); G.Trails.drawAttached(x, tc.tr, 34, t, 0.8); x.restore(); }
       }
       previewRaf = requestAnimationFrame(frame);
     };

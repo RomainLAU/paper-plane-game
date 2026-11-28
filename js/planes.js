@@ -647,6 +647,7 @@
   function drawTrail(ctx, pts, tr, time, k) {
     const n = pts.length;
     if (n < 2) return;
+    if (G.Trails && !G.Trails.isLine(tr) && tr.fx !== 'ribbon') return; // les particules sont gérées par Trails
     k = k || 1;
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
