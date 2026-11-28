@@ -84,9 +84,15 @@
 
   function spawn(st, kind, K, tr, em) {
     const life = rnd(K.life[0], K.life[1]);
+    // les langues de flamme naissent au bout du panache, jamais sur l'avion
+    let ox = 0, oy = 0;
+    if (kind === 'flamebit') {
+      const sp = Math.hypot(em.vx, em.vy) || 1, back = (em.L || 1.5) * rnd(1.1, 1.9);
+      ox = -(em.vx / sp) * back; oy = -(em.vy / sp) * back - 0.3;
+    }
     st.parts.push({
       k: kind,
-      x: em.x + rnd(-0.25, 0.25), y: em.y + rnd(-0.25, 0.25),
+      x: em.x + ox + rnd(-0.25, 0.25), y: em.y + oy + rnd(-0.25, 0.25),
       vx: em.vx * K.inherit + rnd(-0.6, 0.6), vy: em.vy * K.inherit + rnd(-0.6, 0.6) + (kind === 'spark' ? rnd(0, 3) : 0),
       life, max: life, size: rnd(K.size[0], K.size[1]),
       rot: rnd(0, TAU), vr: rnd(-4, 4), seed: Math.random(),
@@ -100,12 +106,12 @@
   // Éclair : segments droits, cassures nettes, une branche, part dans une direction au hasard (surtout vers l'arrière)
   function spawnBolt(st, em) {
     const back = Math.atan2(-em.vy, -em.vx);
-    const dir = Math.random() < 0.75 ? back + rnd(-1.1, 1.1) : rnd(0, TAU);
+    const dir = back + rnd(-0.6, 0.6); // cône vers l'arrière : jamais devant l'avion
     const pts = [[0, 0]];
     let x = 0, y = 0, a = dir;
     const segs = 4 + Math.floor(Math.random() * 4);
     for (let i = 0; i < segs; i++) {
-      a = dir + rnd(-0.9, 0.9);
+      a = dir + rnd(-0.75, 0.75);
       const l = rnd(1.1, 2.6);
       x += Math.cos(a) * l; y += Math.sin(a) * l;
       pts.push([x, y]);
@@ -115,8 +121,8 @@
       const k = 1 + Math.floor(Math.random() * (pts.length - 2));
       branch = [pts[k]];
       let bx = pts[k][0], by = pts[k][1];
-      const ba = dir + (Math.random() < 0.5 ? -1 : 1) * rnd(0.6, 1.2);
-      for (let i = 0; i < 3; i++) { bx += Math.cos(ba + rnd(-0.6, 0.6)) * rnd(0.9, 1.8); by += Math.sin(ba + rnd(-0.6, 0.6)) * rnd(0.9, 1.8); branch.push([bx, by]); }
+      const ba = dir + (Math.random() < 0.5 ? -1 : 1) * rnd(0.4, 0.8);
+      for (let i = 0; i < 3; i++) { const aa = ba + rnd(-0.4, 0.4); bx += Math.cos(aa) * rnd(0.9, 1.8); by += Math.sin(aa) * rnd(0.9, 1.8); branch.push([bx, by]); }
     }
     const life = rnd(0.08, 0.16);
     st.parts.push({ k: 'bolt', x: em.x, y: em.y, pts, branch, life, max: life });

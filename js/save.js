@@ -20,7 +20,7 @@
       slots: [null, null, null, null, null],
       diamonds: 0,
       settings: { sound: true, vibration: true },
-      plane: { model: 'auto', color: 'blanc', pattern: 'none', trail: 'white', decal: 'none', owned: [] },
+      plane: { model: 'auto', color: 'blanc', pattern: 'none', trail: 'white', decal: 'none', effect: 'none', owned: [] },
       currentMap: 'prairie',
       maps: { prairie: { unlocked: true, best: 0, last: 0 } },
       updatedAt: 0,

@@ -61,7 +61,39 @@
       body: [[0.5, 0], [-0.2, 0.05], [-0.45, 0.18], [-0.62, 0.3], [-0.5, 0.1], [-0.7, 0.12], [-0.42, 0.01]],
       wing: [[0.5, 0], [0.2, -0.1], [0.05, -0.32], [-0.08, -0.15], [-0.2, -0.44], [-0.3, -0.2], [-0.45, -0.46], [-0.5, -0.16], [-0.62, -0.1], [-0.4, 0.01]],
       folds: [[[0.45, -0.01], [-0.2, -0.2]], [[0.15, -0.08], [-0.4, -0.32]]] },
+    { id: 'flyingwing', name: 'Aile volante', level: 37,
+      body: [[0.42, 0.02], [-0.42, 0.06], [-0.5, 0.02]],
+      wing: [[0.42, 0], [0.1, -0.12], [-0.25, -0.2], [-0.32, -0.12], [-0.42, -0.18], [-0.5, -0.08], [-0.42, 0.02]],
+      folds: [[[0.38, -0.01], [-0.3, -0.14]]] },
+    { id: 'gull', name: 'Mouette', level: 42,
+      body: [[0.5, 0], [-0.35, 0.03], [-0.5, 0.1], [-0.4, 0.01]],
+      wing: [[0.3, 0], [0.12, -0.2], [-0.05, -0.16], [-0.25, -0.34], [-0.4, -0.3], [-0.3, -0.12], [-0.2, 0]],
+      folds: [[[0.12, -0.2], [-0.05, -0.02]], [[-0.25, -0.34], [-0.25, -0.02]]] },
+    { id: 'propeller', name: 'Avion à hélice', level: 47, prop: true,
+      body: [[0.5, 0], [0.42, 0.07], [-0.45, 0.07], [-0.5, -0.02], [0.42, -0.06]],
+      wing: [[0.15, -0.04], [-0.05, -0.32], [-0.2, -0.32], [-0.12, -0.04]],
+      extra: [[[-0.36, -0.04], [-0.48, -0.2], [-0.53, -0.2], [-0.5, -0.03]]],
+      cockpit: true,
+      folds: [[[0.05, -0.04], [-0.1, -0.3]]] },
     // ---- exclusifs, achetés avec des diamants
+    { id: 'boat', name: 'Bateau en papier', diamonds: 15,
+      body: [[0.45, -0.08], [0.3, 0.1], [-0.3, 0.1], [-0.45, -0.08]],
+      wing: [[0.02, -0.08], [0, -0.42], [-0.22, -0.08]],
+      folds: [[[0, -0.42], [0, -0.08]], [[0.3, 0.1], [0.15, -0.08]], [[-0.3, 0.1], [-0.15, -0.08]]] },
+    { id: 'bat', name: 'Chauve-souris', diamonds: 22,
+      body: [[0.45, -0.02], [0.3, 0.06], [-0.2, 0.05], [-0.4, 0.02], [0.3, -0.06]],
+      wing: [[0.25, 0], [0.18, -0.34], [0.05, -0.2], [-0.05, -0.32], [-0.15, -0.18], [-0.27, -0.28], [-0.32, -0.12], [-0.45, -0.16], [-0.35, 0]],
+      folds: [[[0.18, -0.34], [0.05, 0]], [[-0.05, -0.32], [-0.1, 0]], [[-0.27, -0.28], [-0.25, 0]]] },
+    { id: 'dragonfly', name: 'Libellule', diamonds: 26,
+      body: [[0.5, 0], [0.4, 0.04], [-0.55, 0.03], [-0.55, -0.01], [0.4, -0.04]],
+      wing: [[0.25, -0.02], [0.18, -0.32], [0.02, -0.34], [0.1, -0.02]],
+      extra: [[[0.05, -0.02], [-0.08, -0.3], [-0.26, -0.3], [-0.06, -0.02]]],
+      folds: [[[0.18, -0.02], [0.1, -0.3]]] },
+    { id: 'shark', name: 'Requin', diamonds: 28,
+      body: [[0.55, 0.02], [0.35, 0.1], [-0.25, 0.08], [-0.5, 0.2], [-0.42, 0.02], [-0.55, -0.12], [-0.25, -0.04], [0.35, -0.06]],
+      wing: [[0.1, -0.05], [-0.08, -0.36], [-0.2, -0.05]],
+      extra: [[[0.15, 0.06], [-0.02, 0.22], [-0.1, 0.07]]],
+      folds: [[[0.35, -0.04], [0.35, 0.08]], [[0.3, -0.03], [0.3, 0.07]]] },
     { id: 'butterfly', name: 'Papillon', diamonds: 20,
       body: [[0.3, 0], [-0.35, 0.02], [-0.3, 0.06], [0.25, 0.04]],
       wing: [[0.15, 0], [0.25, -0.3], [0, -0.42], [-0.15, -0.2], [-0.35, -0.38], [-0.45, -0.15], [-0.25, 0]],
@@ -124,6 +156,18 @@
     { id: 'platine', name: 'Platine', level: 32, main: '#f4f6fa', shade: '#d3d9e3', line: '#9aa4b4', accent: '#b46cff', shine: true },
     { id: 'obsidienne', name: 'Obsidienne', level: 40, main: '#272b35', shade: '#16181f', line: '#000000', accent: '#b46cff', shine: true },
     { id: 'aurore', name: 'Aurore boréale', level: 50, main: 'aurora', shade: '#2a4a6a', line: '#13233a', accent: '#ffffff' },
+    { id: 'journal', name: 'Papier journal', level: 10, main: '#ebe6d9', shade: '#c9c2b0', line: '#7d7563', accent: '#3d3a33' },
+    { id: 'moutarde', name: 'Moutarde', level: 13, main: '#ecc54e', shade: '#c79e2a', line: '#8a6a12', accent: '#ffffff' },
+    { id: 'framboise', name: 'Framboise', level: 19, main: '#dd4a7c', shade: '#b02d5c', line: '#741538', accent: '#ffe3ee' },
+    { id: 'lagon', name: 'Lagon', level: 23, main: '#39c9bb', shade: '#1f9a8e', line: '#0f5e57', accent: '#ffffff' },
+    { id: 'chocolat', name: 'Chocolat', level: 29, main: '#7a5444', shade: '#573629', line: '#301c14', accent: '#f2d6b8' },
+    { id: 'indigo', name: 'Indigo', level: 35, main: '#4a42d1', shade: '#302aa3', line: '#18145e', accent: '#d6d3ff' },
+    { id: 'glacier', name: 'Glacier', level: 44, main: '#d6f6ff', shade: '#9fdcef', line: '#4a9ab3', accent: '#ffffff', shine: true },
+    { id: 'pastel', name: 'Pastel', diamonds: 9, main: 'pastel', shade: '#c9c2e8', line: '#7c74ad', accent: '#ffffff' },
+    { id: 'rosegold', name: 'Or rose', diamonds: 11, main: '#f4c4b6', shade: '#d99b8a', line: '#9a5f50', accent: '#ffffff', shine: true },
+    { id: 'vitrail', name: 'Vitrail', diamonds: 13, main: 'stained', shade: '#2a2a3a', line: '#111118', accent: '#ffffff' },
+    { id: 'cameleon', name: 'Caméléon', diamonds: 14, main: 'chameleon', shade: '#4a7a3a', line: '#243d1c', accent: '#ffffff' },
+    { id: 'meteore', name: 'Météore', diamonds: 16, main: 'meteor', shade: '#3a2a3a', line: '#1a1018', accent: '#ffb347' },
     { id: 'cuivre', name: 'Cuivre', diamonds: 9, main: '#e09a62', shade: '#b56a36', line: '#7a4219', accent: '#fff3e0', shine: true },
     { id: 'ocean', name: 'Océan', diamonds: 8, main: 'ocean', shade: '#1f6fa8', line: '#0f3f63', accent: '#ffffff' },
     { id: 'bonbon', name: 'Bonbon', diamonds: 8, main: 'candy', shade: '#f29dbb', line: '#c9668b', accent: '#ffffff' },
@@ -224,12 +268,29 @@
     { id: 'gem', name: 'Diamant', diamonds: 10, glyph: '💎' },
   ];
 
+  // Effets appliqués sur l'avion (comme des enchantements)
+  const EFFECTS = [
+    { id: 'none', name: 'Aucun', level: 1 },
+    { id: 'enchant', name: 'Enchanté', level: 18 },
+    { id: 'neonfx', name: 'Contour néon', level: 26 },
+    { id: 'frost', name: 'Givré', level: 34 },
+    { id: 'glitter', name: 'Paillettes', level: 41 },
+    { id: 'prism', name: 'Prisme', level: 48 },
+    { id: 'love', name: 'Amoureux', diamonds: 15 },
+    { id: 'ghost', name: 'Fantôme', diamonds: 18 },
+    { id: 'shadowfx', name: 'Ombre', diamonds: 20 },
+    { id: 'toxic', name: 'Toxique', diamonds: 20 },
+    { id: 'electric', name: 'Électrique', diamonds: 25 },
+    { id: 'onfire', name: 'En feu', diamonds: 25 },
+    { id: 'cosmic', name: 'Cosmique', diamonds: 30 },
+  ];
+
   const byId = (list, id) => list.find(x => x.id === id);
 
   // Meilleur modèle débloqué pour un niveau donné
   function autoModel(level) {
     let m = MODELS[0];
-    for (const x of MODELS) if (x.level && level >= x.level) m = x;
+    for (const x of MODELS) if (x.level && level >= x.level && x.level >= (m.level || 0)) m = x;
     return m;
   }
   // Un élément est disponible s'il est débloqué par le niveau, ou acheté avec des diamants
@@ -248,6 +309,7 @@
       pattern: pick(PATTERNS, look.pattern, 'none'),
       trail: pick(TRAILS, look.trail, 'white'),
       decal: pick(DECALS, look.decal, 'none'),
+      effect: pick(EFFECTS, look.effect, 'none'),
       auto: !look.model || look.model === 'auto',
     };
   }
@@ -261,6 +323,7 @@
     add(PATTERNS, 'Motif');
     add(TRAILS, 'Traînée');
     add(DECALS, 'Autocollant');
+    add(EFFECTS, 'Effet');
     return out;
   }
 
@@ -314,7 +377,8 @@
     }
     const GRAD = {
       ocean: ['#9fe3ff', '#3d9be0', '#1f5fa8'], candy: ['#ffc9e3', '#fff3b8', '#bde9ff'],
-      sunset: ['#ffd36b', '#ff8a5b', '#c2456b'],
+      sunset: ['#ffd36b', '#ff8a5b', '#c2456b'], pastel: ['#ffd6e8', '#d6e4ff', '#d6ffe9', '#fff1c4'],
+      meteor: ['#3a2a3a', '#7a2f2a', '#ff8a2b'],
     };
     if (GRAD[color.main]) {
       const g = ctx.createLinearGradient(-L * 0.5, -L * 0.4, L * 0.5, 0.05 * L);
@@ -331,6 +395,13 @@
       }
       return g;
     }
+    if (color.main === 'chameleon') {
+      const h = ((time || 0) * 40) % 360;
+      const g = ctx.createLinearGradient(-L * 0.5, -L * 0.4, L * 0.5, 0);
+      g.addColorStop(0, `hsl(${h},60%,55%)`); g.addColorStop(1, `hsl(${(h + 60) % 360},60%,45%)`);
+      return g;
+    }
+    if (color.main === 'stained') return '#2a2a3a';
     if (color.main === 'holo') {
       const g = ctx.createLinearGradient(-L * 0.5, -L * 0.4, L * 0.5, 0);
       const h = (time || 0) * 90;
@@ -516,7 +587,20 @@
     time = time || 0;
     if (crumple >= 0.95) { drawBall(ctx, L, look, burnt); return; }
     BEND = crumple || 0;
+    const fx = look.effect && look.effect.id !== 'none' ? look.effect.id : null;
+    if (fx) drawEffectBack(ctx, L, look, time, fx);
+    if (fx === 'ghost') ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time * 5);
     drawPlane(ctx, L, look, time);
+    ctx.globalAlpha = 1;
+    if (model.prop) {
+      // hélice qui tourne
+      const ph = (time * 40) % (Math.PI * 2);
+      ctx.fillStyle = 'rgba(90,96,117,0.75)';
+      ctx.beginPath(); ctx.ellipse(L * 0.52, 0, L * 0.02, L * 0.18 * Math.abs(Math.cos(ph)), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(L * 0.52, 0, L * 0.02, L * 0.18 * Math.abs(Math.sin(ph)), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = color.line; ctx.beginPath(); ctx.arc(L * 0.52, 0, L * 0.025, 0, Math.PI * 2); ctx.fill();
+    }
+    if (fx) drawEffectFront(ctx, L, look, time, fx);
     if (BEND > 0) {
       // partie repliée : plus sombre, avec des plis froissés
       ctx.save();
@@ -536,6 +620,153 @@
       ctx.restore();
     }
     BEND = 0;
+  }
+
+  // ---------------------------------------------------------------- Effets (enchantements)
+  const ehash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  // points le long du contour de l'aile (pour accrocher flammes, éclairs, cristaux…)
+  function edgePoints(model, n) {
+    const pts = model.wing, out = [];
+    for (let i = 0; i < n; i++) {
+      const u = (i / n) * pts.length, k = Math.floor(u), f = u - k;
+      const a = pts[k], b = pts[(k + 1) % pts.length];
+      out.push(df(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f));
+    }
+    return out;
+  }
+  function glowPath(ctx, model, L, color, blur, width) {
+    ctx.save();
+    ctx.shadowColor = color; ctx.shadowBlur = blur;
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    path(ctx, model.wing, L); ctx.stroke();
+    path(ctx, model.body, L); ctx.stroke();
+    ctx.restore();
+  }
+  // derrière l'avion : halos et fumées
+  function drawEffectBack(ctx, L, look, time, fx) {
+    const m = look.model;
+    if (fx === 'shadowfx') {
+      for (let i = 0; i < 6; i++) {
+        const t = (time * 0.8 + i / 6) % 1;
+        ctx.fillStyle = `rgba(25,15,40,${0.35 * (1 - t)})`;
+        ctx.beginPath(); ctx.arc((-0.3 + ehash(i) * 0.5 - t * 0.5) * L, (-0.1 - t * 0.25) * L, (0.08 + t * 0.12) * L, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (fx === 'cosmic') {
+      const g = ctx.createRadialGradient(0, -L * 0.1, L * 0.05, 0, -L * 0.1, L * 0.7);
+      g.addColorStop(0, 'rgba(120,80,255,0.35)'); g.addColorStop(1, 'rgba(120,80,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -L * 0.1, L * 0.7, 0, Math.PI * 2); ctx.fill();
+    } else if (fx === 'onfire') {
+      const g = ctx.createRadialGradient(0, -L * 0.1, L * 0.05, 0, -L * 0.1, L * 0.65);
+      g.addColorStop(0, 'rgba(255,140,40,0.35)'); g.addColorStop(1, 'rgba(255,90,20,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -L * 0.1, L * 0.65, 0, Math.PI * 2); ctx.fill();
+    } else if (fx === 'electric') {
+      const g = ctx.createRadialGradient(0, -L * 0.1, L * 0.05, 0, -L * 0.1, L * 0.65);
+      g.addColorStop(0, `rgba(120,200,255,${0.25 + 0.15 * Math.sin(time * 30)})`); g.addColorStop(1, 'rgba(120,200,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -L * 0.1, L * 0.65, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // par-dessus l'avion
+  function drawEffectFront(ctx, L, look, time, fx) {
+    const m = look.model;
+    if (fx === 'enchant') {
+      // reflet violet qui balaie l'avion, comme un objet enchanté
+      ctx.save(); path(ctx, m.wing, L); ctx.clip();
+      for (const off of [0, 0.55]) {
+        const x0 = (((time * 0.5 + off) % 1.6) - 0.8) * L * 1.4;
+        const g = ctx.createLinearGradient(x0 - L * 0.2, -L * 0.3, x0 + L * 0.2, L * 0.1);
+        g.addColorStop(0, 'rgba(190,120,255,0)'); g.addColorStop(0.5, 'rgba(210,150,255,0.75)'); g.addColorStop(1, 'rgba(190,120,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(-L, -L, 2 * L, 2 * L);
+      }
+      ctx.restore();
+      glowPath(ctx, m, L, 'rgba(180,110,255,0.6)', 10, 1.5);
+    } else if (fx === 'neonfx') {
+      const h = (time * 80) % 360;
+      glowPath(ctx, m, L, `hsl(${h},100%,60%)`, 14, Math.max(1.5, L * 0.03));
+    } else if (fx === 'prism') {
+      ctx.save(); path(ctx, m.wing, L); ctx.clip();
+      const g = ctx.createLinearGradient(-L * 0.5, 0, L * 0.5, -L * 0.3);
+      for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsla(${(time * 120 + i * 60) % 360},100%,65%,0.45)`);
+      ctx.fillStyle = g; ctx.fillRect(-L, -L, 2 * L, 2 * L); ctx.restore();
+      glowPath(ctx, m, L, `hsla(${(time * 120) % 360},100%,70%,0.8)`, 12, 1.5);
+    } else if (fx === 'frost') {
+      glowPath(ctx, m, L, 'rgba(200,240,255,0.9)', 8, Math.max(1.5, L * 0.025));
+      ctx.fillStyle = '#ffffff';
+      for (const [x, y] of edgePoints(m, 10)) {
+        const r = L * 0.035;
+        ctx.save(); ctx.translate(x * L, y * L);
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = Math.max(1, L * 0.012);
+        ctx.beginPath();
+        for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; ctx.moveTo(-Math.cos(a) * r, -Math.sin(a) * r); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        ctx.stroke(); ctx.restore();
+      }
+    } else if (fx === 'glitter') {
+      for (let i = 0; i < 12; i++) {
+        const tw = Math.max(0, Math.sin(time * 6 + i * 2.3));
+        if (tw < 0.4) continue;
+        const [x, y] = df((ehash(i) - 0.55) * 0.9, -ehash(i * 3.1) * 0.3);
+        const r = L * 0.03 * tw;
+        ctx.fillStyle = i % 2 ? '#fff6b0' : '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(x * L, y * L - r * 2); ctx.quadraticCurveTo(x * L, y * L, x * L + r * 2, y * L); ctx.quadraticCurveTo(x * L, y * L, x * L, y * L + r * 2);
+        ctx.quadraticCurveTo(x * L, y * L, x * L - r * 2, y * L); ctx.quadraticCurveTo(x * L, y * L, x * L, y * L - r * 2); ctx.fill();
+      }
+    } else if (fx === 'love') {
+      for (let i = 0; i < 4; i++) {
+        const t = (time * 0.7 + i / 4) % 1;
+        ctx.fillStyle = `rgba(255,80,130,${1 - t})`;
+        heart(ctx, (-0.25 + i * 0.15) * L, (-0.2 - t * 0.45) * L, L * 0.05 * (0.6 + t * 0.5));
+      }
+    } else if (fx === 'ghost') {
+      glowPath(ctx, m, L, 'rgba(220,235,255,0.7)', 16, 1);
+    } else if (fx === 'shadowfx') {
+      glowPath(ctx, m, L, 'rgba(60,20,90,0.8)', 14, Math.max(1.5, L * 0.025));
+    } else if (fx === 'toxic') {
+      glowPath(ctx, m, L, 'rgba(120,255,80,0.8)', 12, Math.max(1.5, L * 0.025));
+      for (let i = 0; i < 5; i++) {
+        const t = (time * 0.9 + i / 5) % 1;
+        ctx.fillStyle = `rgba(140,255,90,${0.85 * (1 - t)})`;
+        ctx.beginPath(); ctx.arc((-0.3 + i * 0.13) * L, (0.05 + t * 0.3) * L, L * 0.025 * (1 - t * 0.5), 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (fx === 'electric') {
+      // petits arcs électriques qui crépitent sur le contour
+      const seed = Math.floor(time * 15);
+      const pts = edgePoints(m, 14).concat(m.body.map(([x, y]) => df(x, y)));
+      ctx.save(); ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
+      for (let k = 0; k < 5; k++) {
+        const i0 = Math.floor(ehash(seed * 3.1 + k) * pts.length);
+        const [x0, y0] = pts[i0], [x1, y1] = pts[(i0 + 2 + Math.floor(ehash(seed + k * 7) * 3)) % pts.length];
+        const mid = [(x0 + x1) / 2 + (ehash(seed * 1.7 + k) - 0.5) * 0.15, (y0 + y1) / 2 - 0.08 - ehash(seed * 2.9 + k) * 0.12];
+        for (const [w, col] of [[Math.max(4, L * 0.08), 'rgba(110,190,255,0.35)'], [Math.max(1.5, L * 0.025), 'rgba(255,255,255,0.95)']]) {
+          ctx.strokeStyle = col; ctx.lineWidth = w;
+          ctx.beginPath(); ctx.moveTo(x0 * L, y0 * L); ctx.lineTo(mid[0] * L, mid[1] * L); ctx.lineTo(x1 * L, y1 * L); ctx.stroke();
+        }
+      }
+      ctx.restore();
+      glowPath(ctx, m, L, 'rgba(140,210,255,0.8)', 10, 1.2);
+    } else if (fx === 'onfire') {
+      // petites flammes qui lèchent le dessus de l'aile
+      const pts = edgePoints(m, 12).filter(([, y]) => y < -0.05);
+      pts.forEach(([x, y], i) => {
+        const fl = 0.7 + 0.4 * Math.sin(time * 18 + i * 1.9);
+        const h = L * 0.14 * fl, w = L * 0.045;
+        ctx.save(); ctx.translate(x * L, y * L);
+        for (const [k, col] of [[1, '#ff5a1f'], [0.65, '#ffb02e'], [0.35, '#fff3b0']]) {
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.moveTo(-w * k, 0);
+          ctx.quadraticCurveTo(-w * k, -h * k * 0.6, Math.sin(time * 9 + i) * w * 0.5, -h * k);
+          ctx.quadraticCurveTo(w * k, -h * k * 0.6, w * k, 0); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      });
+    } else if (fx === 'cosmic') {
+      // petites étoiles en orbite autour de l'avion
+      for (let i = 0; i < 5; i++) {
+        const a = time * 2 + i * (Math.PI * 2 / 5);
+        const x = Math.cos(a) * L * 0.55, y = -L * 0.1 + Math.sin(a) * L * 0.22;
+        ctx.fillStyle = i % 2 ? '#c9b6ff' : '#ffffff';
+        star(ctx, x, y, L * 0.035);
+      }
+    }
   }
 
   function drawPlane(ctx, L, look, time) {
@@ -565,6 +796,22 @@
     ctx.fillStyle = mainFill(ctx, color, L, time);
     path(ctx, model.wing, L);
     ctx.fill();
+    if (color.main === 'stained') {
+      ctx.save(); path(ctx, model.wing, L); ctx.clip();
+      const cols = ['#e2545e', '#3d8ff0', '#ffd23f', '#5be37a', '#b46cff', '#ff8a2b'];
+      for (let i = 0; i < 18; i++) {
+        const cx = (((i * 0.37) % 1) - 0.55) * L, cy = -(((i * 0.61) % 1) * 0.42) * L;
+        ctx.fillStyle = cols[i % cols.length];
+        ctx.beginPath(); ctx.moveTo(cx, cy - L * 0.07); ctx.lineTo(cx + L * 0.08, cy + L * 0.03); ctx.lineTo(cx - L * 0.07, cy + L * 0.05); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = '#111118'; ctx.lineWidth = Math.max(1, L * 0.014);
+      ctx.beginPath();
+      for (let i = 0; i < 18; i++) {
+        const cx = (((i * 0.37) % 1) - 0.55) * L, cy = -(((i * 0.61) % 1) * 0.42) * L;
+        ctx.moveTo(cx, cy - L * 0.07); ctx.lineTo(cx + L * 0.08, cy + L * 0.03); ctx.lineTo(cx - L * 0.07, cy + L * 0.05); ctx.closePath();
+      }
+      ctx.stroke(); ctx.restore();
+    }
     if (color.main === 'galaxy') {
       ctx.save(); path(ctx, model.wing, L); ctx.clip();
       ctx.fillStyle = '#ffffff';
@@ -804,5 +1051,5 @@
     }
   }
 
-  G.Planes = { MODELS, COLORS, PATTERNS, TRAILS, DECALS, drawTrail, resolve, autoModel, available, unlocksBetween, draw, trailColor };
+  G.Planes = { MODELS, COLORS, PATTERNS, TRAILS, DECALS, EFFECTS, drawTrail, resolve, autoModel, available, unlocksBetween, draw, trailColor };
 })(typeof window !== 'undefined' ? window : globalThis);

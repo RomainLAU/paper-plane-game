@@ -177,7 +177,7 @@
   let previewRaf = 0;
   let buyArmed = null, buyArmedAt = 0;
   let previewSel = null; // élément essayé (pas encore possédé) : { kind, id }
-  const lookLists = () => ({ model: G.Planes.MODELS, color: G.Planes.COLORS, pattern: G.Planes.PATTERNS, trail: G.Planes.TRAILS, decal: G.Planes.DECALS });
+  const lookLists = () => ({ model: G.Planes.MODELS, color: G.Planes.COLORS, pattern: G.Planes.PATTERNS, trail: G.Planes.TRAILS, decal: G.Planes.DECALS, effect: G.Planes.EFFECTS });
   const findItem = (kind, id) => lookLists()[kind].find(x => x.id === id);
   function renderPlane() {
     const d = Save.data, P = G.Planes;
@@ -223,7 +223,7 @@
         <p>Touche un élément pour l'essayer sur ton avion.</p>`}
       </div>
     </div>`;
-    const all = [...P.MODELS, ...P.COLORS, ...P.PATTERNS, ...P.TRAILS, ...P.DECALS];
+    const all = [...P.MODELS, ...P.COLORS, ...P.PATTERNS, ...P.TRAILS, ...P.DECALS, ...P.EFFECTS];
     const have = all.filter(x => P.available(x, level, owned)).length;
     html += `<p class="paper-note">Ta collection : <b>${have} sur ${all.length}</b> apparences. Les dernières se gagnent jusqu'au niveau 50, les autres s'achètent en diamants.</p>`;
     html += '<h3 class="group-title">Modèle</h3><div class="chips">';
@@ -240,6 +240,10 @@
       ocean: 'linear-gradient(135deg,#9fe3ff,#3d9be0,#1f5fa8)', candy: 'linear-gradient(135deg,#ffc9e3,#fff3b8,#bde9ff)',
       sunset: 'linear-gradient(135deg,#ffd36b,#ff8a5b,#c2456b)', lava: 'linear-gradient(135deg,#ffe066,#ff7a1f,#b3261e)',
       aurora: 'linear-gradient(135deg,#5be3a8,#3dc4e0,#9a6bff)',
+      pastel: 'linear-gradient(135deg,#ffd6e8,#d6e4ff,#d6ffe9,#fff1c4)',
+      stained: 'conic-gradient(#e2545e 0 60deg,#3d8ff0 0 120deg,#ffd23f 0 180deg,#5be37a 0 240deg,#b46cff 0 300deg,#ff8a2b 0)',
+      chameleon: 'linear-gradient(135deg,#5bbf6a,#3dc4c4,#c4b23d)',
+      meteor: 'linear-gradient(135deg,#3a2a3a,#7a2f2a,#ff8a2b)',
     };
     for (const c of P.COLORS) {
       const st = state(c);
@@ -256,6 +260,11 @@
     for (const dc of P.DECALS) {
       html += `<button class="chip ${state(dc)} ${tryCls('decal', dc)} ${look.decal.id === dc.id ? 'sel' : ''}" ${attrs('decal', dc)} title="${dc.name}">
         <canvas class="mini" data-dc="${dc.id}"></canvas><span>${label(dc, dc.name)}</span></button>`;
+    }
+    html += '</div><h3 class="group-title">Effet sur l\'avion</h3><div class="chips">';
+    for (const ef of P.EFFECTS) {
+      html += `<button class="chip ${state(ef)} ${tryCls('effect', ef)} ${look.effect.id === ef.id ? 'sel' : ''}" ${attrs('effect', ef)} title="${ef.name}">
+        <canvas class="mini" data-fx="${ef.id}"></canvas><span>${label(ef, ef.name)}</span></button>`;
     }
     html += '</div><h3 class="group-title">Traînée</h3><div class="chips">';
     for (const t of P.TRAILS) {
@@ -279,6 +288,7 @@
       if (cv.dataset.m && cv.dataset.m !== look.model.id && !P.available(l.model, level, owned)) l.color = P.COLORS[0];
       if (cv.dataset.p) l.pattern = P.PATTERNS.find(x => x.id === cv.dataset.p);
       if (cv.dataset.dc) l.decal = P.DECALS.find(x => x.id === cv.dataset.dc);
+      if (cv.dataset.fx) l.effect = P.EFFECTS.find(x => x.id === cv.dataset.fx);
       c.translate(w / 2 + 2, h / 2 + 5);
       c.rotate(-0.12);
       P.draw(c, Math.min(w * 0.8, h * 1.4), l, 0.5);
@@ -300,6 +310,10 @@
       tcv.width = tw * dpr; tcv.height = th * dpr;
       return { c: tcv.getContext('2d'), w: tw, h: th, tr: G.Planes.TRAILS.find(x => x.id === tcv.dataset.t), fx: G.Trails.newState() };
     });
+    const fxMinis = [...document.querySelectorAll('#tab-plane canvas.mini[data-fx]')].map(ecv => ({
+      c: ecv.getContext('2d'), w: ecv.clientWidth || 70, h: ecv.clientHeight || 40,
+      look: Object.assign({}, look, { effect: G.Planes.EFFECTS.find(x => x.id === ecv.dataset.fx) }),
+    }));
     const pv = G.Trails.newState();
     let last = t0, wx = 0;
     const SPEED = 14;
@@ -327,7 +341,7 @@
       {
         const S = 9, wy = Math.sin(t * 2) * 8 / S, vy = Math.cos(t * 2) * 16 / S;
         const view = { sx: X => px + (X - wx) * S, sy: Y => py - (Y - wy) * S, ppm: 12 };
-        G.Trails.update(pv, look.trail, { x: wx - (L * 0.48) / S, y: wy, vx: SPEED, vy, on: true }, fdt, t);
+        G.Trails.update(pv, look.trail, { x: wx - (L * 0.48) / S, y: wy, vx: SPEED, vy, on: true, L: (L / S) * 0.55 }, fdt, t);
         G.Trails.draw(c, pv, look.trail, view, t);
       }
       c.save();
@@ -336,6 +350,13 @@
       G.Trails.drawAttached(c, look.trail, L, t, 0.3, 0.55);
       G.Planes.draw(c, L, look, t);
       c.restore();
+      // miniatures des effets
+      for (const ec of fxMinis) {
+        ec.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ec.c.clearRect(0, 0, ec.w, ec.h);
+        ec.c.translate(ec.w / 2 + 2, ec.h / 2 + 5); ec.c.rotate(-0.12);
+        G.Planes.draw(ec.c, Math.min(ec.w * 0.8, ec.h * 1.4), ec.look, t);
+      }
       // miniatures des traînées
       for (const tc of trailMinis) {
         const tw = tc.w, th = tc.h, x = tc.c;
@@ -348,7 +369,7 @@
         // particules et flammes en miniature
         const S = 4.5, ex = tw - 8, ey = th * 0.5;
         const view = { sx: X => ex + (X - wx) * S, sy: Y => ey - Y * S, ppm: 7 };
-        G.Trails.update(tc.fx, tc.tr, { x: wx, y: 0, vx: SPEED, vy: 0, on: true }, fdt, t);
+        G.Trails.update(tc.fx, tc.tr, { x: wx, y: 0, vx: SPEED, vy: 0, on: true, L: 34 / S }, fdt, t);
         G.Trails.draw(x, tc.fx, tc.tr, view, t);
         if (G.Trails.isFlame(tc.tr)) { x.save(); x.translate(ex + 0.44 * 34, ey); G.Trails.drawAttached(x, tc.tr, 34, t, 0.8); x.restore(); }
       }

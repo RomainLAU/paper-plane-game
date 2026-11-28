@@ -538,7 +538,7 @@
         const sp = Math.hypot(p.vx, p.vy) || 1, Lm = Math.max(38, Math.min(64, 2.2 * Renderer.cam.ppm)) / Renderer.cam.ppm;
         G.Trails.update(S.trailFx, S.look.trail, {
           x: p.x - (p.vx / sp) * Lm * 0.48, y: p.y - (p.vy / sp) * Lm * 0.48, vx: p.vx, vy: p.vy,
-          on: p.state === 'flying', boost: p.boosting,
+          on: p.state === 'flying', boost: p.boosting, L: Lm,
         }, (p.slowT > 0 ? 0.4 : 1) * dt, S.time);
       }
       Renderer.updateCamera(p, S.stats, dt, false);
