@@ -176,10 +176,16 @@
   // ---------------------------------------------------------------- Onglet Avion
   let previewRaf = 0;
   let buyArmed = null, buyArmedAt = 0;
+  let previewSel = null; // élément essayé (pas encore possédé) : { kind, id }
+  const lookLists = () => ({ model: G.Planes.MODELS, color: G.Planes.COLORS, pattern: G.Planes.PATTERNS, trail: G.Planes.TRAILS, decal: G.Planes.DECALS });
+  const findItem = (kind, id) => lookLists()[kind].find(x => x.id === id);
   function renderPlane() {
     const d = Save.data, P = G.Planes;
     const level = Data.levelInfo(d.xp).level;
     const look = P.resolve(d.plane, level);
+    // apparence montrée dans l'aperçu : la tienne, ou celle de l'élément que tu essaies
+    const tried = previewSel ? findItem(previewSel.kind, previewSel.id) : null;
+    const shown = tried ? Object.assign({}, look, { [previewSel.kind]: tried }, previewSel.kind === 'model' ? { auto: false } : {}) : look;
     d.plane.seenLevel = level;
     Save.write(false);
     const next = P.MODELS.find(m => m.level && m.level > level);
@@ -191,8 +197,9 @@
       const st = state(x);
       if (st === 'ok') return `data-look="${kind}:${x.id}"`;
       if (st === 'shop') return `data-buy-look="${kind}:${x.id}"`;
-      return `data-locked="${x.level}"`;
+      return `data-locked="${kind}:${x.id}:${x.level}"`;
     };
+    const tryCls = (kind, x) => (previewSel && previewSel.kind === kind && previewSel.id === x.id ? 'trying' : '');
     const label = (x, name) => {
       const st = state(x);
       if (st === 'ok') return name;
@@ -202,9 +209,18 @@
     let html = `<div class="plane-top">
       <canvas id="plane-preview"></canvas>
       <div class="plane-info">
+        ${tried ? `
+        <div class="plane-name">${tried.name}</div>
+        <p class="trying-note">${tried.diamonds
+          ? ((d.diamonds || 0) >= tried.diamonds
+            ? `Aperçu. Touche encore l'élément pour l'acheter : <b>${tried.diamonds} 💎</b> (tu en as ${fmt(d.diamonds || 0)}).`
+            : `Aperçu. Il coûte <b>${tried.diamonds} 💎</b> : il t'en manque ${tried.diamonds - (d.diamonds || 0)}.`)
+          : `Aperçu. Disponible au niveau ${tried.level}.`}</p>
+        <button class="btn btn-quiet" data-look-reset>Revenir à mon avion</button>` : `
         <div class="plane-name">${look.model.name}</div>
         <p>${look.auto ? "Ton avion change de modèle tout seul quand tu montes de niveau." : 'Tu as choisi ce modèle toi-même.'}</p>
         <p class="next">${next ? `Prochain modèle : ${next.name}, au niveau ${next.level}` : 'Tu as tous les modèles gagnés par niveau. Les autres s\'achètent en diamants.'}</p>
+        <p>Touche un élément pour l'essayer sur ton avion.</p>`}
       </div>
     </div>`;
     const all = [...P.MODELS, ...P.COLORS, ...P.PATTERNS, ...P.TRAILS, ...P.DECALS];
@@ -213,7 +229,7 @@
     html += '<h3 class="group-title">Modèle</h3><div class="chips">';
     html += `<button class="chip ${look.auto ? 'sel' : ''}" data-look="model:auto"><canvas class="mini" data-m="${P.autoModel(level).id}"></canvas><span>Auto</span></button>`;
     for (const m of P.MODELS) {
-      html += `<button class="chip ${state(m)} ${!look.auto && look.model.id === m.id ? 'sel' : ''}" ${attrs('model', m)} title="${m.name}">
+      html += `<button class="chip ${state(m)} ${tryCls('model', m)} ${!look.auto && look.model.id === m.id ? 'sel' : ''}" ${attrs('model', m)} title="${m.name}">
         <canvas class="mini" data-m="${m.id}"></canvas><span>${label(m, m.name)}</span></button>`;
     }
     html += '</div><h3 class="group-title">Couleur du papier</h3><div class="swatches">';
@@ -229,28 +245,27 @@
       const st = state(c);
       const bg = SPECIAL_BG[c.main] || `linear-gradient(135deg, ${c.main} 55%, ${c.shade} 55%)`;
       const small = st === 'ok' ? c.name : st === 'shop' ? `<span class="gem">${c.diamonds} 💎</span>` : 'niveau ' + c.level;
-      html += `<button class="swatch ${st} ${look.color.id === c.id ? 'sel' : ''}" ${attrs('color', c)} aria-label="${c.name}" title="${c.name}"><span class="paper" style="background:${bg}"></span><small>${small}</small></button>`;
+      html += `<button class="swatch ${st} ${tryCls('color', c)} ${look.color.id === c.id ? 'sel' : ''}" ${attrs('color', c)} aria-label="${c.name}" title="${c.name}"><span class="paper" style="background:${bg}"></span><small>${small}</small></button>`;
     }
     html += '</div><h3 class="group-title">Motif</h3><div class="chips">';
     for (const pt of P.PATTERNS) {
-      html += `<button class="chip ${state(pt)} ${look.pattern.id === pt.id ? 'sel' : ''}" ${attrs('pattern', pt)} title="${pt.name}">
+      html += `<button class="chip ${state(pt)} ${tryCls('pattern', pt)} ${look.pattern.id === pt.id ? 'sel' : ''}" ${attrs('pattern', pt)} title="${pt.name}">
         <canvas class="mini" data-p="${pt.id}"></canvas><span>${label(pt, pt.name)}</span></button>`;
     }
     html += '</div><h3 class="group-title">Autocollant</h3><div class="chips">';
     for (const dc of P.DECALS) {
-      html += `<button class="chip ${state(dc)} ${look.decal.id === dc.id ? 'sel' : ''}" ${attrs('decal', dc)} title="${dc.name}">
+      html += `<button class="chip ${state(dc)} ${tryCls('decal', dc)} ${look.decal.id === dc.id ? 'sel' : ''}" ${attrs('decal', dc)} title="${dc.name}">
         <canvas class="mini" data-dc="${dc.id}"></canvas><span>${label(dc, dc.name)}</span></button>`;
     }
     html += '</div><h3 class="group-title">Traînée</h3><div class="chips">';
     for (const t of P.TRAILS) {
-      const bg = t.id === 'rainbow' ? 'linear-gradient(90deg,#ff5d5d,#ffd23f,#5be37a,#3dd6f0,#8a5cff)'
-        : t.dots ? `radial-gradient(circle, ${t.preview[1]} 0 2px, transparent 3px) 0 0 / 8px 10px, ${t.preview[0]}66`
-        : `linear-gradient(90deg, ${t.preview[0]}, ${t.preview[1]})`;
-      html += `<button class="chip trail ${state(t)} ${look.trail.id === t.id ? 'sel' : ''}" ${attrs('trail', t)} title="${t.name}">
-        <i style="background:${bg}"></i><span>${label(t, t.name)}</span></button>`;
+      html += `<button class="chip trail ${state(t)} ${tryCls('trail', t)} ${look.trail.id === t.id ? 'sel' : ''}" ${attrs('trail', t)} title="${t.name}">
+        <canvas class="mini-trail" data-t="${t.id}"></canvas><span>${label(t, t.name)}</span></button>`;
     }
     html += `</div><p class="paper-note">L'apparence ne change pas les performances. Monte de niveau pour débloquer de nouveaux modèles, couleurs, motifs et traînées. Les pièces marquées 💎 s'achètent uniquement avec des diamants : tu en as <b>${fmt(d.diamonds || 0)}</b>. Les diamants se trouvent rarement dans le ciel, et tu en gagnes en ouvrant une carte ou tous les 500 m de record.</p>`;
+    const scroll = $('tab-plane').scrollTop;
     $('tab-plane').innerHTML = html;
+    $('tab-plane').scrollTop = scroll;
 
     // Miniatures
     const dpr = Math.min(G.devicePixelRatio || 1, 2);
@@ -268,7 +283,7 @@
       c.rotate(-0.12);
       P.draw(c, Math.min(w * 0.8, h * 1.4), l, 0.5);
     });
-    startPreview(look);
+    startPreview(shown);
   }
 
   function startPreview(look) {
@@ -280,6 +295,11 @@
     cv.width = w * dpr; cv.height = h * dpr;
     const c = cv.getContext('2d');
     const t0 = performance.now();
+    const trailMinis = [...document.querySelectorAll('#tab-plane canvas.mini-trail')].map(tcv => {
+      const tw = tcv.clientWidth || 72, th = tcv.clientHeight || 26;
+      tcv.width = tw * dpr; tcv.height = th * dpr;
+      return { c: tcv.getContext('2d'), w: tw, h: th, tr: G.Planes.TRAILS.find(x => x.id === tcv.dataset.t) };
+    });
     const frame = now => {
       if (!document.body.contains(cv) || currentTab !== 'plane' || $('menu').classList.contains('hidden')) return;
       const t = (now - t0) / 1000;
@@ -293,33 +313,40 @@
         const x = ((i * 97 - t * 40) % (w + 80) + w + 80) % (w + 80) - 40, y = 18 + (i % 2) * 50;
         c.beginPath(); c.arc(x, y, 12, 0, 7); c.arc(x + 14, y + 3, 9, 0, 7); c.arc(x - 13, y + 4, 8, 0, 7); c.fill();
       }
-      // traînée
+      // traînée (même rendu qu'en vol)
       const px = w * 0.55, py = h * 0.5 + Math.sin(t * 2) * 8, L = Math.min(w * 0.45, 120);
-      const n = 26;
-      c.lineCap = 'round';
-      for (let i = 1; i < n; i++) {
-        const k0 = i - 1, k1 = i;
-        const x0 = px - L * 0.45 - (n - k0) * 6, y0 = h * 0.5 + Math.sin((t - (n - k0) * 0.035) * 2) * 8 + 2;
-        const x1 = px - L * 0.45 - (n - k1) * 6, y1 = h * 0.5 + Math.sin((t - (n - k1) * 0.035) * 2) * 8 + 2;
-        c.strokeStyle = G.Planes.trailColor(look.trail, n - i, n, (i / n) * 0.85, t);
-        c.lineWidth = 1 + (i / n) * 4;
-        c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-      }
+      const n = 30, pts = [];
+      for (let i = 0; i < n; i++) pts.push({ x: px - L * 0.45 - (n - i) * 5.5, y: h * 0.5 + Math.sin((t - (n - i) * 0.035) * 2) * 8 + 2 });
+      G.Planes.drawTrail(c, pts, look.trail, t, 1);
       c.save();
       c.translate(px, py);
       c.rotate(-Math.cos(t * 2) * 0.12);
       G.Planes.draw(c, L, look, t);
       c.restore();
+      // miniatures des traînées
+      for (const tc of trailMinis) {
+        const tw = tc.w, th = tc.h, x = tc.c;
+        x.setTransform(dpr, 0, 0, dpr, 0, 0);
+        x.clearRect(0, 0, tw, th);
+        x.fillStyle = '#cfe9ff'; x.fillRect(0, 0, tw, th);
+        const mp = [];
+        for (let i = 0; i < 22; i++) mp.push({ x: 4 + i * (tw - 14) / 21, y: th * 0.5 + Math.sin(t * 2 + i * 0.25) * 3 });
+        G.Planes.drawTrail(x, mp, tc.tr, t, 0.8);
+      }
       previewRaf = requestAnimationFrame(frame);
     };
     previewRaf = requestAnimationFrame(frame);
   }
 
   function onLook(e) {
-    let b = e.target.closest('[data-look]');
+    const d = Save.data;
+    let b = e.target.closest('[data-look-reset]');
+    if (b) { previewSel = null; buyArmed = null; Sfx.click(); renderPlane(); return; }
+    b = e.target.closest('[data-look]');
     if (b) {
       const [kind, id] = b.dataset.look.split(':');
-      Save.data.plane[kind] = id;
+      previewSel = null;
+      d.plane[kind] = id;
       Save.write();
       H.refreshLook();
       Sfx.click();
@@ -328,17 +355,20 @@
     }
     b = e.target.closest('[data-buy-look]');
     if (b) {
-      const [kind, id] = b.dataset.buyLook.split(':');
-      const list = { model: G.Planes.MODELS, color: G.Planes.COLORS, pattern: G.Planes.PATTERNS, trail: G.Planes.TRAILS, decal: G.Planes.DECALS }[kind];
-      const item = list.find(x => x.id === id);
-      const d = Save.data;
-      if ((d.diamonds || 0) < item.diamonds) { Sfx.error(); toast(`Il te manque ${item.diamonds - (d.diamonds || 0)} 💎 pour ${item.name}`); return; }
-      if (buyArmed !== b.dataset.buyLook || Date.now() - buyArmedAt > 3000) {
-        buyArmed = b.dataset.buyLook; buyArmedAt = Date.now();
-        Sfx.click(); toast(`Touche encore pour acheter ${item.name} pour ${item.diamonds} 💎`);
+      const key = b.dataset.buyLook;
+      const [kind, id] = key.split(':');
+      const item = findItem(kind, id);
+      const missing = item.diamonds - (d.diamonds || 0);
+      // 1er toucher : on l'essaie sur l'avion ; 2e toucher : on l'achète
+      if (buyArmed !== key || Date.now() - buyArmedAt > 8000) {
+        buyArmed = key; buyArmedAt = Date.now();
+        previewSel = { kind, id };
+        Sfx.click();
+        renderPlane(); // l'aperçu (épinglé en haut) explique quoi faire
         return;
       }
-      buyArmed = null;
+      if (missing > 0) { Sfx.error(); toast(`Il te manque ${missing} 💎 pour ${item.name}`); return; }
+      buyArmed = null; previewSel = null;
       d.diamonds -= item.diamonds;
       d.plane.owned = (d.plane.owned || []).concat(id);
       d.plane[kind] = id;
@@ -350,7 +380,12 @@
       return;
     }
     b = e.target.closest('[data-locked]');
-    if (b) { Sfx.error(); toast(`Disponible au niveau ${b.dataset.locked}`); }
+    if (b) {
+      const [kind, id, lv] = b.dataset.locked.split(':');
+      previewSel = { kind, id };
+      Sfx.click();
+      renderPlane();
+    }
   }
 
   // ---------------------------------------------------------------- Cartes
@@ -400,6 +435,7 @@
 
   function setTab(tab) {
     currentTab = tab;
+    previewSel = null; buyArmed = null;
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     for (const t of ['upgrades', 'skills', 'plane', 'options']) $('tab-' + t).classList.toggle('hidden', t !== tab);
     renderMenu();

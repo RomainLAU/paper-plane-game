@@ -177,10 +177,27 @@
     { id: 'comet', name: 'Comète', level: 50, preview: ['#ffffff', '#7fb8ff'], wide: true },
     { id: 'pixel', name: 'Pixels', diamonds: 8, preview: ['#5be37a', '#3d8ff0'], dots: true, shape: 'square' },
     { id: 'bubbles', name: 'Bulles', diamonds: 8, preview: ['#bfe9ff', '#ffffff'], dots: true, shape: 'ring' },
-    { id: 'blueflame', name: 'Flamme bleue', diamonds: 10, preview: ['#d6f3ff', '#3d6bff'] },
+    { id: 'blueflame', name: 'Chalumeau', diamonds: 10, preview: ['#d6f3ff', '#3d6bff'] },
     { id: 'hearttrail', name: 'Petits cœurs', diamonds: 12, preview: ['#ff8fb0', '#ff4b7a'], dots: true, shape: 'heart' },
     { id: 'electric', name: 'Électrique', diamonds: 14, preview: ['#fffbe0', '#ffe14d'], jitter: true },
     { id: 'ink', name: 'Encre', diamonds: 8, preview: ['#2a45a8', '#13235e'], dots: true },
+    // ---- flammes (vraies langues de feu qui vacillent)
+    { id: 'flame', name: 'Flammes', level: 15, fx: 'flame', pal: ['#fff6c2', '#ffb02e', '#ff4b1f'], preview: ['#ffd23f', '#ff4b1f'] },
+    { id: 'flamegreen', name: 'Feu follet', level: 33, fx: 'flame', pal: ['#f2ffe0', '#7dff5a', '#1fae4a'], preview: ['#c4ff9a', '#1fae4a'] },
+    { id: 'flameblue', name: 'Flammes bleues', diamonds: 10, fx: 'flame', pal: ['#ffffff', '#7fd3ff', '#2a5bff'], preview: ['#bfe9ff', '#2a5bff'] },
+    { id: 'flamepurple', name: 'Flammes mystiques', diamonds: 12, fx: 'flame', pal: ['#fbe9ff', '#c77dff', '#6a1fd1'], preview: ['#e9c4ff', '#6a1fd1'] },
+    { id: 'flamepink', name: 'Flammes roses', diamonds: 12, fx: 'flame', pal: ['#fff0f6', '#ff8fc8', '#e0287a'], preview: ['#ffc4e1', '#e0287a'] },
+    { id: 'flamerainbow', name: 'Flammes arc-en-ciel', diamonds: 20, fx: 'flame', pal: 'rainbow', preview: ['#ff5d5d', '#5d7bff'] },
+    { id: 'flameshadow', name: "Flammes d'ombre", diamonds: 16, fx: 'flame', pal: ['#c9a0ff', '#4a2a7a', '#120a22'], dark: true, preview: ['#4a2a7a', '#120a22'] },
+    // ---- autres effets
+    { id: 'bolt', name: 'Foudre', diamonds: 14, fx: 'bolt', preview: ['#ffffff', '#7fd3ff'] },
+    { id: 'stardust', name: "Poussière d'étoiles", level: 38, fx: 'stardust', preview: ['#fff3a0', '#9fd3ff'] },
+    { id: 'ribbon', name: 'Ruban', level: 44, fx: 'ribbon', preview: ['#ff5d8a', '#3d8ff0'] },
+    { id: 'snowflakes', name: 'Flocons', diamonds: 9, fx: 'glyph', glyphs: ['❄', '❅', '❆'], color: '#ffffff', preview: ['#ffffff', '#bfe9ff'] },
+    { id: 'leaves', name: "Feuilles d'automne", diamonds: 9, fx: 'leaf', colors: ['#e8822e', '#c4561e', '#ffb347', '#a8783f'], preview: ['#ffb347', '#c4561e'] },
+    { id: 'petals', name: 'Pétales de cerisier', diamonds: 10, fx: 'leaf', colors: ['#ffc9dc', '#ffb0c8', '#fff0f5'], preview: ['#ffe0ea', '#ff9cbc'] },
+    { id: 'notes', name: 'Notes de musique', diamonds: 10, fx: 'glyph', glyphs: ['♪', '♫', '♬'], color: '#1d3487', preview: ['#3d8ff0', '#1d3487'] },
+    { id: 'cranes', name: 'Nuée de grues', diamonds: 18, fx: 'cranes', preview: ['#ffffff', '#c9d6e6'] },
     { id: 'sparkle', name: 'Étincelles', diamonds: 10, preview: ['#fff3a0', '#ffffff'], dots: true },
     { id: 'confetti', name: 'Confettis', diamonds: 12, preview: ['#ff5d8a', '#3dd6f0'], dots: true },
   ];
@@ -614,6 +631,151 @@
     }
   }
 
+  // ---------------------------------------------------------------- Dessin des traînées
+  // pts : points à l'écran, du plus ancien au plus récent. k : échelle (1 en jeu, plus petit en miniature).
+  const hsh = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  function flamePalette(tr, i, time) {
+    if (tr.pal !== 'rainbow') return tr.pal;
+    const h = (i * 18 + time * 160) % 360;
+    return [`hsl(${h},100%,92%)`, `hsl(${h},100%,62%)`, `hsl(${(h + 40) % 360},100%,45%)`];
+  }
+  function rgba(hex, a) {
+    if (hex.startsWith('hsl')) return hex.replace('hsl(', 'hsla(').replace(')', `,${a})`);
+    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+  function drawTrail(ctx, pts, tr, time, k) {
+    const n = pts.length;
+    if (n < 2) return;
+    k = k || 1;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (tr.fx === 'flame') {
+      // langues de feu : plus grosses près de l'avion, elles vacillent et s'éteignent en arrière
+      for (let i = 1; i < n; i++) {
+        const f = i / n, p0 = pts[i - 1], p1 = pts[i];
+        const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+        const flick = 0.75 + 0.35 * Math.sin(time * 22 + i * 1.7) + 0.15 * hsh(i + Math.floor(time * 20));
+        const len = (5 + f * 14) * flick * k, wid = (2 + f * 6) * k;
+        const pal = flamePalette(tr, i, time);
+        const x = p1.x + Math.sin(time * 9 + i) * (1 - f) * 3 * k, y = p1.y - (1 - f) * 6 * k;
+        ctx.save();
+        ctx.translate(x, y); ctx.rotate(ang + Math.PI);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, len);
+        g.addColorStop(0, rgba(pal[0], Math.min(1, 1.1 * f)));
+        g.addColorStop(0.3, rgba(pal[1], Math.min(1, 1.05 * f)));
+        g.addColorStop(0.75, rgba(pal[2], 0.7 * f));
+        g.addColorStop(1, rgba(pal[2], 0));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(-wid * 0.3, 0);
+        ctx.quadraticCurveTo(len * 0.25, -wid, len, 0);
+        ctx.quadraticCurveTo(len * 0.25, wid, -wid * 0.3, 0);
+        ctx.fill();
+        ctx.restore();
+        // braises
+        if (i % 4 === 0) {
+          const e = hsh(i * 3.3 + Math.floor(time * 6));
+          ctx.fillStyle = rgba(pal[1], (1 - f) * 0.9);
+          ctx.beginPath(); ctx.arc(p1.x + (e - 0.5) * 10 * k, p1.y - (1 - f) * 14 * k - e * 6 * k, 1.3 * k, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    } else if (tr.fx === 'bolt') {
+      // éclair qui crépite : tracé en zigzag redessiné plusieurs fois par seconde
+      const seed = Math.floor(time * 14);
+      ctx.globalCompositeOperation = 'lighter';
+      for (const [w, col] of [[7 * k, 'rgba(120,200,255,0.25)'], [3.5 * k, 'rgba(150,215,255,0.6)'], [1.5 * k, 'rgba(255,255,255,0.95)']]) {
+        ctx.strokeStyle = col; ctx.lineWidth = w;
+        ctx.beginPath();
+        for (let i = 0; i < n; i += 2) {
+          const f = i / n, j = (hsh(i * 1.7 + seed) - 0.5) * 10 * k * f;
+          if (i === 0) ctx.moveTo(pts[i].x, pts[i].y + j); else ctx.lineTo(pts[i].x, pts[i].y + j);
+        }
+        ctx.stroke();
+      }
+    } else if (tr.fx === 'stardust') {
+      for (let i = 1; i < n; i++) {
+        const f = i / n, tw = 0.5 + 0.5 * Math.sin(time * 8 + i * 2.1);
+        const r = (1 + hsh(i) * 3) * k * (0.5 + f * 0.5);
+        const x = pts[i].x + (hsh(i * 2.1) - 0.5) * 14 * k * (1 - f), y = pts[i].y + (hsh(i * 3.7) - 0.5) * 14 * k * (1 - f);
+        ctx.fillStyle = i % 3 ? `rgba(255,243,160,${f * tw})` : `rgba(159,211,255,${f * tw})`;
+        ctx.beginPath();
+        ctx.moveTo(x, y - r * 2); ctx.quadraticCurveTo(x, y, x + r * 2, y); ctx.quadraticCurveTo(x, y, x, y + r * 2);
+        ctx.quadraticCurveTo(x, y, x - r * 2, y); ctx.quadraticCurveTo(x, y, x, y - r * 2); ctx.fill();
+      }
+    } else if (tr.fx === 'ribbon') {
+      // ruban bicolore qui ondule
+      for (const [col, ph] of [['rgba(255,93,138,', 0], ['rgba(61,143,240,', Math.PI]]) {
+        ctx.beginPath();
+        for (let i = 0; i < n; i++) {
+          const f = i / n, w = Math.sin(time * 5 + i * 0.35 + ph) * 6 * k * f;
+          if (i === 0) ctx.moveTo(pts[i].x, pts[i].y + w); else ctx.lineTo(pts[i].x, pts[i].y + w);
+        }
+        ctx.strokeStyle = col + '0.85)'; ctx.lineWidth = 4 * k; ctx.stroke();
+      }
+    } else if (tr.fx === 'glyph') {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let i = 2; i < n; i += 3) {
+        const f = i / n, g = tr.glyphs[i % tr.glyphs.length];
+        ctx.font = `${Math.round((9 + f * 7) * k)}px Atkinson, "Segoe UI Symbol", sans-serif`;
+        ctx.fillStyle = rgba(tr.color, f * 0.95);
+        const x = pts[i].x, y = pts[i].y + Math.sin(time * 3 + i) * 4 * k * (1 - f);
+        ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(time * 2 + i) * 0.4); ctx.fillText(g, 0, 0); ctx.restore();
+      }
+    } else if (tr.fx === 'leaf') {
+      for (let i = 2; i < n; i += 2) {
+        const f = i / n;
+        const x = pts[i].x + Math.sin(time * 2 + i) * 5 * k * (1 - f), y = pts[i].y + (1 - f) * 10 * k + Math.cos(time * 3 + i) * 3 * k;
+        ctx.fillStyle = rgba(tr.colors[i % tr.colors.length], 0.25 + f * 0.75);
+        ctx.save(); ctx.translate(x, y); ctx.rotate(time * 3 + i * 1.3);
+        ctx.beginPath(); ctx.ellipse(0, 0, 4.5 * k, 2.2 * k, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    } else if (tr.fx === 'cranes') {
+      // petites grues en papier qui suivent l'avion en battant des ailes
+      for (let i = 4; i < n; i += 6) {
+        const f = i / n, s = (3 + f * 4) * k, flap = Math.sin(time * 10 + i) * 0.6;
+        const x = pts[i].x, y = pts[i].y + Math.sin(time * 2 + i) * 6 * k;
+        ctx.fillStyle = `rgba(255,255,255,${0.4 + f * 0.6})`; ctx.strokeStyle = `rgba(142,163,189,${0.4 + f * 0.6})`; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x + s, y); ctx.lineTo(x - s, y - s * (0.6 + flap)); ctx.lineTo(x - s * 0.4, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x + s, y); ctx.lineTo(x - s * 0.8, y + s * 0.4); ctx.lineTo(x - s * 0.4, y); ctx.closePath(); ctx.fill();
+      }
+    } else if (tr.dots) {
+      for (let i = 1; i < n; i += (tr.shape === 'puff' || tr.shape === 'feather') ? 2 : 1) {
+        const f = i / n, a = f * 0.9;
+        const col = trailColor(tr, n - i, n, a, time);
+        const x = pts[i].x, y = pts[i].y;
+        const jx = tr.id === 'ink' ? 0 : Math.sin(i * 12.9) * 3 * k, jy = tr.id === 'ink' ? 0 : Math.cos(i * 7.7) * 3 * k;
+        ctx.fillStyle = col; ctx.strokeStyle = col;
+        if (tr.shape === 'puff') { ctx.beginPath(); ctx.arc(x, y, (2 + (1 - f) * 7) * k, 0, Math.PI * 2); ctx.fill(); }
+        else if (tr.shape === 'feather') { ctx.save(); ctx.translate(x + jx, y + jy); ctx.rotate(i * 0.9); ctx.beginPath(); ctx.ellipse(0, 0, 5 * k, 1.8 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+        else if (tr.shape === 'square') { const r = (2 + (i % 3)) * k; ctx.fillRect(Math.round((x + jx) / 4) * 4, Math.round((y + jy) / 4) * 4, r, r); }
+        else if (tr.shape === 'ring') { ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + jx, y + jy, (1.5 + (i % 4)) * k, 0, Math.PI * 2); ctx.stroke(); }
+        else if (tr.shape === 'heart') {
+          const r = (3 + (i % 2)) * k; ctx.beginPath(); ctx.moveTo(x + jx, y + jy + r);
+          ctx.bezierCurveTo(x + jx - r * 1.4, y + jy - r * 0.2, x + jx - r * 0.6, y + jy - r * 1.3, x + jx, y + jy - r * 0.4);
+          ctx.bezierCurveTo(x + jx + r * 0.6, y + jy - r * 1.3, x + jx + r * 1.4, y + jy - r * 0.2, x + jx, y + jy + r); ctx.fill();
+        } else {
+          const r = (tr.id === 'ink' ? 1.5 + f * 4 : 1.2 + ((i * 7) % 3)) * k;
+          ctx.beginPath(); ctx.arc(x + jx, y + jy, r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    } else {
+      const strong = tr.id !== 'white';
+      for (let i = 1; i < n; i++) {
+        const a = (i / n) * (strong ? 0.8 : 0.55);
+        ctx.strokeStyle = trailColor(tr, n - i, n, a, time);
+        ctx.lineWidth = (1 + (i / n) * (strong ? 4 : 2.5)) * (tr.wide ? 2.2 : 1) * k;
+        const jit = tr.jitter ? () => (Math.random() - 0.5) * 6 * k : () => 0;
+        ctx.beginPath();
+        ctx.moveTo(pts[i - 1].x + jit(), pts[i - 1].y + jit());
+        ctx.lineTo(pts[i].x + jit(), pts[i].y + jit());
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   // Couleur d'un segment de traînée (i/n = position, a = opacité)
   function trailColor(trail, i, n, a, time) {
     const t = i / n;
@@ -641,5 +803,5 @@
     }
   }
 
-  G.Planes = { MODELS, COLORS, PATTERNS, TRAILS, DECALS, resolve, autoModel, available, unlocksBetween, draw, trailColor };
+  G.Planes = { MODELS, COLORS, PATTERNS, TRAILS, DECALS, drawTrail, resolve, autoModel, available, unlocksBetween, draw, trailColor };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -70,7 +70,9 @@ Monnaie rare, à part de l'argent : quelques diamants dans le ciel (un peu plus 
 L'avion **évolue avec ton niveau** (mode Auto) : Classique → Planeur (niv. 3) → Flèche (5) → Faucon (8) → Delta (12) → Jet (16) → Phénix (20).
 On peut aussi choisir son modèle, sa couleur (12), son motif (rayures, pois, étoiles, flammes, damier) et sa traînée (bleue, feu, néon, dorée, arc-en-ciel), débloqués en montant de niveau. C'est purement esthétique.
 
-Au total **113 apparences** : 20 modèles, 32 couleurs, 23 motifs, 20 traînées et 18 autocollants à coller sur l'aile. Une partie se gagne en montant de niveau, jusqu'au niveau 50 (Albatros, Furtif, Biplan, Supersonique, Dragon de papier, couleurs Argent, Platine, Obsidienne, Aurore boréale…), le reste s'achète en diamants (Papillon, Poisson volant, Cygne, Fusée, Soucoupe, couleurs Lave, Océan, Néon, motifs Léopard, Camouflage, traînées Pixels, Bulles, Électrique…).
+Au total **128 apparences** : 20 modèles, 32 couleurs, 23 motifs, 35 traînées (dont des flammes de 7 couleurs, la foudre, la poussière d'étoiles, un ruban, des flocons, des feuilles, des pétales, des notes de musique et une nuée de grues) et 18 autocollants à coller sur l'aile. Une partie se gagne en montant de niveau, jusqu'au niveau 50 (Albatros, Furtif, Biplan, Supersonique, Dragon de papier, couleurs Argent, Platine, Obsidienne, Aurore boréale…), le reste s'achète en diamants (Papillon, Poisson volant, Cygne, Fusée, Soucoupe, couleurs Lave, Océan, Néon, motifs Léopard, Camouflage, traînées Pixels, Bulles, Électrique…).
+
+Un toucher sur un élément que tu ne possèdes pas encore l'essaie sur l'avion (l'aperçu reste épinglé en haut) ; un deuxième toucher l'achète.
 
 ### Décor
 Prairie avec maisons, granges, moulins, plusieurs espèces d'arbres et ombres portées ; le ciel s'assombrit en montant jusqu'à une nuit étoilée avec la lune et des étoiles filantes.
