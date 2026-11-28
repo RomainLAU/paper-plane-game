@@ -70,12 +70,15 @@ Monnaie rare, à part de l'argent : quelques diamants dans le ciel (un peu plus 
 L'avion **évolue avec ton niveau** (mode Auto) : Classique → Planeur (niv. 3) → Flèche (5) → Faucon (8) → Delta (12) → Jet (16) → Phénix (20).
 On peut aussi choisir son modèle, sa couleur (12), son motif (rayures, pois, étoiles, flammes, damier) et sa traînée (bleue, feu, néon, dorée, arc-en-ciel), débloqués en montant de niveau. C'est purement esthétique.
 
+Au total **113 apparences** : 20 modèles, 32 couleurs, 23 motifs, 20 traînées et 18 autocollants à coller sur l'aile. Une partie se gagne en montant de niveau, jusqu'au niveau 50 (Albatros, Furtif, Biplan, Supersonique, Dragon de papier, couleurs Argent, Platine, Obsidienne, Aurore boréale…), le reste s'achète en diamants (Papillon, Poisson volant, Cygne, Fusée, Soucoupe, couleurs Lave, Océan, Néon, motifs Léopard, Camouflage, traînées Pixels, Bulles, Électrique…).
+
 ### Décor
 Prairie avec maisons, granges, moulins, plusieurs espèces d'arbres et ombres portées ; le ciel s'assombrit en montant jusqu'à une nuit étoilée avec la lune et des étoiles filantes.
 
 ### Compétences (XP)
-Chaque niveau donne 1 point de compétence. On commence **sans aucun emplacement** ; les 4 emplacements se débloquent aux niveaux **2, 6, 12 et 20**.
-Chaque compétence a 3 niveaux.
+Chaque niveau donne 1 point de compétence (2 points par niveau au-delà du niveau 20). On commence **sans aucun emplacement** ; les 5 emplacements se débloquent aux niveaux **2, 6, 12, 20 et 35**.
+Chaque compétence a 5 niveaux : les niveaux 4 et 5 (la maîtrise) s'ouvrent aux niveaux de joueur 25 et 40.
+- Haut niveau (objectifs lointains) : Toucher de Midas 👑 (niv. 15), Maître des vents 🌬️ (18), Renaissance 🌅 (22, l'avion repart au lieu de finir son vol), Hyper-planeur 🪁 (26), Ralenti ⏳ (30), Comète ☄️ (35), Légende 🌟 (45)
 - Nouvelles : Origami renforcé 🧱 (résiste aux chocs), Glissade 🛷, Vent arrière 🍃, Chasseur de trésor 🗝️ (plus de diamants), Battement d'ailes 🦅 (actif), Bouclier de papier 🛡️ (actif, ignore les pièges)
 - Passives : Rebond 🏀, Plume 🪶 (gravité réduite), Érudit 📚 (+XP), Super aimant 🌀, Fortune 💎 (+argent), Recharge ♻️ (le boost se recharge après une pause, jusqu'à 1/2/3 s par vol), Chance 🍀 (plus de bonus)
 - Actives : Second lancer 🔁, Ascension 🌪️, Nitro ⚡, Vol plané 🛩️

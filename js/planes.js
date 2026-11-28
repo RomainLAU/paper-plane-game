@@ -38,7 +38,53 @@
         [-0.55, -0.2], [-0.37, 0.01]],
       folds: [[[0.45, -0.01], [-0.3, -0.2]], [[0.2, -0.06], [-0.4, -0.32]]],
       aura: true },
+    { id: 'albatros', name: 'Albatros', level: 25,
+      body: [[0.5, 0], [-0.4, 0.02], [-0.48, 0.1]],
+      wing: [[0.5, 0], [0.1, -0.06], [-0.35, -0.22], [-0.62, -0.25], [-0.4, 0.01]],
+      folds: [[[0.45, -0.01], [-0.5, -0.18]]] },
+    { id: 'stealth', name: 'Furtif', level: 30,
+      body: [[0.55, 0], [-0.5, 0.03], [-0.45, 0.08]],
+      wing: [[0.55, 0], [0.1, -0.05], [-0.2, -0.2], [-0.5, -0.2], [-0.35, -0.08], [-0.5, 0.01]],
+      folds: [[[0.5, -0.01], [-0.2, -0.17]], [[0.1, -0.05], [-0.42, -0.06]]] },
+    { id: 'biplane', name: 'Biplan', level: 35,
+      body: [[0.5, 0], [-0.5, 0.02], [-0.55, 0.14], [-0.35, 0.04]],
+      wing: [[0.35, -0.02], [-0.25, -0.2], [-0.4, -0.2], [-0.2, 0]],
+      extra: [[[0.32, -0.32], [0.25, -0.37], [-0.35, -0.37], [-0.3, -0.32]], [[0.05, -0.2], [0.07, -0.33], [0.02, -0.33], [0, -0.2]], [[-0.22, -0.2], [-0.2, -0.33], [-0.25, -0.33], [-0.27, -0.2]]],
+      folds: [[[0.3, -0.03], [-0.35, -0.17]]] },
+    { id: 'concorde', name: 'Supersonique', level: 40,
+      body: [[0.64, 0.02], [0.3, 0.05], [-0.5, 0.08], [-0.5, 0]],
+      wing: [[0.35, 0], [-0.3, -0.25], [-0.52, -0.25], [-0.45, 0]],
+      extra: [[[-0.35, -0.01], [-0.5, -0.3], [-0.55, -0.3], [-0.55, 0]]],
+      cockpit: true,
+      folds: [[[0.3, -0.01], [-0.42, -0.2]]] },
+    { id: 'dragon', name: 'Dragon de papier', level: 50, aura: '#ff5d5d',
+      body: [[0.5, 0], [-0.2, 0.05], [-0.45, 0.18], [-0.62, 0.3], [-0.5, 0.1], [-0.7, 0.12], [-0.42, 0.01]],
+      wing: [[0.5, 0], [0.2, -0.1], [0.05, -0.32], [-0.08, -0.15], [-0.2, -0.44], [-0.3, -0.2], [-0.45, -0.46], [-0.5, -0.16], [-0.62, -0.1], [-0.4, 0.01]],
+      folds: [[[0.45, -0.01], [-0.2, -0.2]], [[0.15, -0.08], [-0.4, -0.32]]] },
     // ---- exclusifs, achetés avec des diamants
+    { id: 'butterfly', name: 'Papillon', diamonds: 20,
+      body: [[0.3, 0], [-0.35, 0.02], [-0.3, 0.06], [0.25, 0.04]],
+      wing: [[0.15, 0], [0.25, -0.3], [0, -0.42], [-0.15, -0.2], [-0.35, -0.38], [-0.45, -0.15], [-0.25, 0]],
+      folds: [[[0.05, -0.02], [0, -0.35]], [[-0.2, -0.02], [-0.32, -0.3]]] },
+    { id: 'fish', name: 'Poisson volant', diamonds: 25,
+      body: [[0.5, 0], [0.35, 0.08], [0, 0.1], [-0.3, 0.06], [-0.5, 0.2], [-0.45, 0.02]],
+      wing: [[0.5, 0], [0.35, -0.08], [0, -0.1], [-0.3, -0.04], [-0.5, -0.2], [-0.45, 0.02], [0.1, 0.02]],
+      extra: [[[0.1, -0.08], [-0.1, -0.38], [-0.22, -0.06]]],
+      folds: [[[0.32, -0.06], [0.32, 0.06]]] },
+    { id: 'swan', name: 'Cygne', diamonds: 30,
+      body: [[0.56, -0.3], [0.48, -0.27], [0.35, -0.05], [0.1, 0.06], [-0.35, 0.06], [-0.52, -0.1], [-0.3, -0.02], [0.25, -0.02], [0.45, -0.23]],
+      wing: [[0.12, 0], [-0.08, -0.36], [-0.42, -0.12], [-0.3, 0]],
+      folds: [[[0.05, -0.02], [-0.1, -0.3]]] },
+    { id: 'rocket', name: 'Fusée', diamonds: 35,
+      body: [[0.58, 0], [0.38, -0.09], [-0.45, -0.09], [-0.45, 0.09], [0.38, 0.09]],
+      wing: [[-0.2, -0.09], [-0.52, -0.3], [-0.52, -0.09]],
+      extra: [[[-0.2, 0.09], [-0.52, 0.28], [-0.52, 0.09]]],
+      cockpit: true,
+      folds: [[[0.38, -0.08], [0.38, 0.08]], [[-0.1, -0.08], [-0.1, 0.08]]] },
+    { id: 'ufo', name: 'Soucoupe', diamonds: 45,
+      body: [[0.48, 0.02], [0.3, 0.09], [-0.3, 0.09], [-0.48, 0.02], [-0.3, -0.05], [0.3, -0.05]],
+      wing: [[0.22, -0.05], [0.14, -0.17], [0, -0.21], [-0.14, -0.17], [-0.22, -0.05]],
+      folds: [[[0.45, 0.02], [-0.45, 0.02]]], cockpit: true },
     { id: 'crane', name: 'Grue en origami', diamonds: 25,
       body: [[0.52, -0.22], [0.4, -0.06], [0.12, 0.06], [-0.3, 0.06], [-0.55, -0.24], [-0.3, -0.02], [0.18, -0.02], [0.44, -0.14]],
       wing: [[0.16, 0], [-0.02, -0.52], [-0.26, 0]],
@@ -68,6 +114,22 @@
     { id: 'nuit', name: 'Nuit', level: 9, main: '#2f3a5c', shade: '#1d243d', line: '#0f1426', accent: '#7fd3ff' },
     { id: 'or', name: 'Or', level: 14, main: '#ffd75e', shade: '#e0a92a', line: '#a87612', accent: '#fff6c2', shine: true },
     { id: 'arcenciel', name: 'Arc-en-ciel', level: 18, main: 'rainbow', shade: '#c9b6f2', line: '#7c5cc4', accent: '#ffffff' },
+    { id: 'turquoise', name: 'Turquoise', level: 11, main: '#a8f0e6', shade: '#62cfc1', line: '#2a8f84', accent: '#ffffff' },
+    { id: 'peche', name: 'Pêche', level: 12, main: '#ffd6bd', shade: '#f2ad85', line: '#b9724a', accent: '#ffffff' },
+    { id: 'olive', name: 'Olive', level: 15, main: '#d3db92', shade: '#a8b35e', line: '#6f7a2c', accent: '#fff8e0' },
+    { id: 'bordeaux', name: 'Bordeaux', level: 17, main: '#b2384f', shade: '#83213a', line: '#560f22', accent: '#ffd75e' },
+    { id: 'argent', name: 'Argent', level: 21, main: '#e6eaf0', shade: '#b8c0cc', line: '#7a8494', accent: '#3d8ff0', shine: true },
+    { id: 'ardoise', name: 'Ardoise', level: 24, main: '#7b879a', shade: '#5a6576', line: '#353e4c', accent: '#ffffff' },
+    { id: 'sapin', name: 'Sapin', level: 27, main: '#3c8060', shade: '#285c44', line: '#163a2a', accent: '#ffe95c' },
+    { id: 'platine', name: 'Platine', level: 32, main: '#f4f6fa', shade: '#d3d9e3', line: '#9aa4b4', accent: '#b46cff', shine: true },
+    { id: 'obsidienne', name: 'Obsidienne', level: 40, main: '#272b35', shade: '#16181f', line: '#000000', accent: '#b46cff', shine: true },
+    { id: 'aurore', name: 'Aurore boréale', level: 50, main: 'aurora', shade: '#2a4a6a', line: '#13233a', accent: '#ffffff' },
+    { id: 'cuivre', name: 'Cuivre', diamonds: 9, main: '#e09a62', shade: '#b56a36', line: '#7a4219', accent: '#fff3e0', shine: true },
+    { id: 'ocean', name: 'Océan', diamonds: 8, main: 'ocean', shade: '#1f6fa8', line: '#0f3f63', accent: '#ffffff' },
+    { id: 'bonbon', name: 'Bonbon', diamonds: 8, main: 'candy', shade: '#f29dbb', line: '#c9668b', accent: '#ffffff' },
+    { id: 'coucher', name: 'Coucher de soleil', diamonds: 10, main: 'sunset', shade: '#d9573a', line: '#8a2a1e', accent: '#ffffff' },
+    { id: 'lave', name: 'Lave', diamonds: 12, main: 'lava', shade: '#8a1f10', line: '#3d0c05', accent: '#ffe066' },
+    { id: 'neon', name: 'Néon', diamonds: 12, main: '#ff4ff0', shade: '#b828ab', line: '#6a0f63', accent: '#3dffe6', shine: true },
     { id: 'corail', name: 'Corail', diamonds: 6, main: '#ff9c86', shade: '#e06450', line: '#a83f2e', accent: '#fff3e0' },
     { id: 'encre', name: 'Encre', diamonds: 8, main: '#2a45a8', shade: '#13235e', line: '#0a1440', accent: '#ffe95c' },
     { id: 'holo', name: 'Holographique', diamonds: 10, main: 'holo', shade: '#c9d4f2', line: '#7a86b8', accent: '#ffffff', shine: true },
@@ -81,6 +143,19 @@
     { id: 'stars', name: 'Étoiles', level: 7 },
     { id: 'flames', name: 'Flammes', level: 10 },
     { id: 'checker', name: 'Damier', level: 13 },
+    { id: 'zebra', name: 'Zèbre', level: 16 },
+    { id: 'scales', name: 'Écailles', level: 19 },
+    { id: 'bolts', name: 'Éclairs', level: 22 },
+    { id: 'shooting', name: 'Étoiles filantes', level: 26 },
+    { id: 'tartan', name: 'Écossais', level: 32 },
+    { id: 'hexa', name: 'Nid d\'abeille', level: 38 },
+    { id: 'constellation', name: 'Constellation', level: 45 },
+    { id: 'barcode', name: 'Code-barres', diamonds: 5 },
+    { id: 'dollars', name: 'Billets', diamonds: 6 },
+    { id: 'camo', name: 'Camouflage', diamonds: 6 },
+    { id: 'leopard', name: 'Léopard', diamonds: 8 },
+    { id: 'creases', name: 'Origami', diamonds: 8 },
+    { id: 'spiral', name: 'Tourbillon', diamonds: 10 },
     { id: 'hearts', name: 'Cœurs', diamonds: 5 },
     { id: 'seyes', name: 'Cahier', diamonds: 6 },
     { id: 'news', name: 'Journal', diamonds: 6 },
@@ -94,9 +169,42 @@
     { id: 'neon', name: 'Néon', level: 9, preview: ['#3dffe6', '#ff3df2'] },
     { id: 'gold', name: 'Dorée', level: 13, preview: ['#fff3a0', '#e0a92a'] },
     { id: 'rainbow', name: 'Arc-en-ciel', level: 17, preview: ['#ff5d5d', '#5d7bff'] },
+    { id: 'mint', name: 'Menthe', level: 20, preview: ['#c4f5d9', '#2fbf8a'] },
+    { id: 'smoke', name: 'Fumée', level: 24, preview: ['#e8e9ef', '#9aa0ad'], dots: true, shape: 'puff' },
+    { id: 'feather', name: 'Plumes', level: 28, preview: ['#ffffff', '#dbe3f7'], dots: true, shape: 'feather' },
+    { id: 'ice', name: 'Givre', level: 34, preview: ['#e0f7ff', '#7fd3ff'] },
+    { id: 'shadow', name: 'Ombre', level: 42, preview: ['#5a6075', '#1d243d'] },
+    { id: 'comet', name: 'Comète', level: 50, preview: ['#ffffff', '#7fb8ff'], wide: true },
+    { id: 'pixel', name: 'Pixels', diamonds: 8, preview: ['#5be37a', '#3d8ff0'], dots: true, shape: 'square' },
+    { id: 'bubbles', name: 'Bulles', diamonds: 8, preview: ['#bfe9ff', '#ffffff'], dots: true, shape: 'ring' },
+    { id: 'blueflame', name: 'Flamme bleue', diamonds: 10, preview: ['#d6f3ff', '#3d6bff'] },
+    { id: 'hearttrail', name: 'Petits cœurs', diamonds: 12, preview: ['#ff8fb0', '#ff4b7a'], dots: true, shape: 'heart' },
+    { id: 'electric', name: 'Électrique', diamonds: 14, preview: ['#fffbe0', '#ffe14d'], jitter: true },
     { id: 'ink', name: 'Encre', diamonds: 8, preview: ['#2a45a8', '#13235e'], dots: true },
     { id: 'sparkle', name: 'Étincelles', diamonds: 10, preview: ['#fff3a0', '#ffffff'], dots: true },
     { id: 'confetti', name: 'Confettis', diamonds: 12, preview: ['#ff5d8a', '#3dd6f0'], dots: true },
+  ];
+
+  // Autocollants collés sur l'aile
+  const DECALS = [
+    { id: 'none', name: 'Aucun', level: 1, glyph: '' },
+    { id: 'star', name: 'Étoile', level: 3, glyph: '⭐' },
+    { id: 'heart', name: 'Cœur', level: 5, glyph: '❤️' },
+    { id: 'smile', name: 'Sourire', level: 8, glyph: '😊' },
+    { id: 'flower', name: 'Fleur', level: 9, glyph: '🌸' },
+    { id: 'flame', name: 'Flamme', level: 12, glyph: '🔥' },
+    { id: 'bolt', name: 'Éclair', level: 16, glyph: '⚡' },
+    { id: 'eye', name: 'Œil', level: 20, glyph: '👁️' },
+    { id: 'sun', name: 'Soleil', level: 24, glyph: '☀️' },
+    { id: 'skull', name: 'Pirate', level: 28, glyph: '💀' },
+    { id: 'crown', name: 'Couronne', level: 36, glyph: '👑' },
+    { id: 'dragonhead', name: 'Dragon', level: 45, glyph: '🐉' },
+    { id: 'seven', name: 'Numéro 7', diamonds: 4, glyph: '7️⃣' },
+    { id: 'cat', name: 'Chat', diamonds: 5, glyph: '🐱' },
+    { id: 'rainbow', name: 'Arc-en-ciel', diamonds: 6, glyph: '🌈' },
+    { id: 'alien', name: 'Extraterrestre', diamonds: 6, glyph: '👽' },
+    { id: 'rocketd', name: 'Fusée', diamonds: 8, glyph: '🚀' },
+    { id: 'gem', name: 'Diamant', diamonds: 10, glyph: '💎' },
   ];
 
   const byId = (list, id) => list.find(x => x.id === id);
@@ -122,6 +230,7 @@
       color: pick(COLORS, look.color, 'blanc'),
       pattern: pick(PATTERNS, look.pattern, 'none'),
       trail: pick(TRAILS, look.trail, 'white'),
+      decal: pick(DECALS, look.decal, 'none'),
       auto: !look.model || look.model === 'auto',
     };
   }
@@ -134,6 +243,7 @@
     add(COLORS, 'Couleur');
     add(PATTERNS, 'Motif');
     add(TRAILS, 'Traînée');
+    add(DECALS, 'Autocollant');
     return out;
   }
 
@@ -185,6 +295,25 @@
       g.addColorStop(0, '#1b1046'); g.addColorStop(0.5, '#4a2a9a'); g.addColorStop(1, '#1f5fb8');
       return g;
     }
+    const GRAD = {
+      ocean: ['#9fe3ff', '#3d9be0', '#1f5fa8'], candy: ['#ffc9e3', '#fff3b8', '#bde9ff'],
+      sunset: ['#ffd36b', '#ff8a5b', '#c2456b'],
+    };
+    if (GRAD[color.main]) {
+      const g = ctx.createLinearGradient(-L * 0.5, -L * 0.4, L * 0.5, 0.05 * L);
+      GRAD[color.main].forEach((c, i, a) => g.addColorStop(i / (a.length - 1), c));
+      return g;
+    }
+    if (color.main === 'lava' || color.main === 'aurora') {
+      const g = ctx.createLinearGradient(-L * 0.5, -L * 0.4, L * 0.5, 0);
+      const t = (time || 0);
+      const cols = color.main === 'lava' ? [[45, 100, 60], [15, 100, 50], [0, 85, 35]] : [[150, 80, 55], [190, 80, 50], [280, 70, 55]];
+      for (let i = 0; i <= 4; i++) {
+        const c = cols[(i + Math.floor(t * 1.5)) % 3], c2 = cols[(i + 1 + Math.floor(t * 1.5)) % 3], f = (t * 1.5) % 1;
+        g.addColorStop(i / 4, `hsl(${c[0] + (c2[0] - c[0]) * f},${c[1]}%,${c[2] + (c2[2] - c[2]) * f}%)`);
+      }
+      return g;
+    }
     if (color.main === 'holo') {
       const g = ctx.createLinearGradient(-L * 0.5, -L * 0.4, L * 0.5, 0);
       const h = (time || 0) * 90;
@@ -227,6 +356,80 @@
       flame(ctx, L, 1);
       ctx.fillStyle = '#ffd23f';
       flame(ctx, L, 0.6);
+    } else if (pattern.id === 'zebra') {
+      ctx.fillStyle = '#1d243d';
+      for (let k = -6; k <= 6; k++) {
+        ctx.beginPath();
+        const x0 = k * L * 0.13;
+        ctx.moveTo(x0, 0.05 * L); ctx.quadraticCurveTo(x0 - L * 0.08, -0.2 * L, x0 - L * 0.02, -0.5 * L);
+        ctx.lineTo(x0 + L * 0.03, -0.5 * L); ctx.quadraticCurveTo(x0 - L * 0.03, -0.2 * L, x0 + L * 0.05, 0.05 * L); ctx.fill();
+      }
+    } else if (pattern.id === 'scales') {
+      ctx.strokeStyle = color.accent; ctx.lineWidth = Math.max(1, L * 0.012);
+      for (let j = 0; j < 8; j++) for (let k = -6; k <= 6; k++) {
+        ctx.beginPath(); ctx.arc(k * L * 0.08 + (j % 2) * L * 0.04, -j * L * 0.05, L * 0.04, 0, Math.PI); ctx.stroke();
+      }
+    } else if (pattern.id === 'bolts') {
+      ctx.fillStyle = '#ffd23f';
+      for (const [px, py] of [[0.2, -0.04], [-0.1, -0.12], [-0.35, -0.2]]) {
+        ctx.beginPath(); ctx.moveTo(px * L, (py - 0.08) * L); ctx.lineTo((px - 0.05) * L, py * L); ctx.lineTo((px - 0.01) * L, py * L);
+        ctx.lineTo((px - 0.05) * L, (py + 0.07) * L); ctx.lineTo((px + 0.04) * L, (py - 0.02) * L); ctx.lineTo(px * L, (py - 0.02) * L); ctx.closePath(); ctx.fill();
+      }
+    } else if (pattern.id === 'shooting') {
+      for (const [px, py] of [[0.15, -0.05], [-0.2, -0.16], [-0.38, -0.26]]) {
+        const g = ctx.createLinearGradient(px * L, py * L, (px + 0.25) * L, (py + 0.04) * L);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(px * L, (py - 0.01) * L, 0.25 * L, 0.02 * L);
+        ctx.fillStyle = '#fff3a0'; star(ctx, px * L, py * L, L * 0.03);
+      }
+    } else if (pattern.id === 'tartan') {
+      ctx.globalAlpha = 0.45;
+      for (let k = -8; k <= 8; k++) { ctx.fillStyle = k % 2 ? '#b2384f' : '#2f6f4f'; ctx.fillRect(k * L * 0.07, -L, L * 0.025, 2 * L); }
+      for (let j = 0; j < 10; j++) { ctx.fillStyle = j % 2 ? '#1d3487' : '#ffd23f'; ctx.fillRect(-L, -j * L * 0.05, 2 * L, L * 0.012); }
+    } else if (pattern.id === 'hexa') {
+      ctx.strokeStyle = color.accent; ctx.lineWidth = Math.max(1, L * 0.012);
+      const r = L * 0.035;
+      for (let j = 0; j < 8; j++) for (let k = -8; k <= 8; k++) {
+        const cx = k * r * 1.75 + (j % 2) * r * 0.87, cy = -j * r * 1.5;
+        ctx.beginPath();
+        for (let a = 0; a < 6; a++) { const an = Math.PI / 6 + a * Math.PI / 3; ctx.lineTo(cx + Math.cos(an) * r, cy + Math.sin(an) * r); }
+        ctx.closePath(); ctx.stroke();
+      }
+    } else if (pattern.id === 'constellation') {
+      const pts = [[0.25, -0.03], [0.05, -0.08], [-0.1, -0.05], [-0.2, -0.17], [-0.35, -0.12], [-0.4, -0.25]];
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = Math.max(1, L * 0.008);
+      ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * L, y * L) : ctx.moveTo(x * L, y * L))); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      for (const [x, y] of pts) star(ctx, x * L, y * L, L * 0.022);
+    } else if (pattern.id === 'barcode') {
+      ctx.fillStyle = '#1d243d';
+      for (let k = 0; k < 18; k++) { const w = ((k * 7) % 3 + 1) * L * 0.006; ctx.fillRect(-0.35 * L + k * L * 0.03, -0.2 * L, w, 0.16 * L); }
+    } else if (pattern.id === 'dollars') {
+      ctx.fillStyle = '#2f8f4f'; ctx.font = `bold ${Math.round(L * 0.09)}px Atkinson, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const [px, py] of [[0.15, -0.05], [-0.1, -0.13], [-0.33, -0.22], [-0.05, -0.03], [-0.3, -0.07]]) ctx.fillText('$', px * L, py * L);
+    } else if (pattern.id === 'camo') {
+      const cols = ['#5a6b3a', '#3d4a28', '#8a8a5a'];
+      for (let i = 0; i < 14; i++) {
+        ctx.fillStyle = cols[i % 3];
+        const x = (((i * 0.37) % 1) - 0.5) * L, y = -(((i * 0.53) % 1) * 0.4) * L;
+        ctx.beginPath(); ctx.ellipse(x, y, L * 0.07, L * 0.035, i, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (pattern.id === 'leopard') {
+      for (let i = 0; i < 16; i++) {
+        const x = (((i * 0.41) % 1) - 0.5) * L, y = -(((i * 0.67) % 1) * 0.4) * L;
+        ctx.fillStyle = '#7a4b2a'; ctx.beginPath(); ctx.ellipse(x, y, L * 0.03, L * 0.024, i, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = Math.max(1, L * 0.01); ctx.beginPath(); ctx.arc(x, y, L * 0.035, 0.3, 2.4); ctx.stroke();
+      }
+    } else if (pattern.id === 'creases') {
+      ctx.strokeStyle = color.line; ctx.globalAlpha = 0.6; ctx.lineWidth = Math.max(1, L * 0.01);
+      ctx.beginPath();
+      for (let k = -4; k <= 4; k++) { ctx.moveTo(k * L * 0.12, 0.05 * L); ctx.lineTo(k * L * 0.12 - L * 0.25, -0.5 * L); ctx.moveTo(k * L * 0.12, 0.05 * L); ctx.lineTo(k * L * 0.12 + L * 0.2, -0.5 * L); }
+      ctx.stroke();
+    } else if (pattern.id === 'spiral') {
+      ctx.strokeStyle = color.accent; ctx.lineWidth = Math.max(1.2, L * 0.016);
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 7; a += 0.2) { const r = a * L * 0.012; ctx.lineTo(-0.12 * L + Math.cos(a) * r, -0.12 * L + Math.sin(a) * r * 0.7); }
+      ctx.stroke();
     } else if (pattern.id === 'hearts') {
       ctx.fillStyle = '#ff5d8a';
       for (const [px, py] of [[0.15, -0.05], [-0.12, -0.14], [-0.32, -0.22], [-0.05, -0.03], [-0.28, -0.07]]) heart(ctx, px * L, py * L, L * 0.05);
@@ -322,8 +525,10 @@
     const { model, color, pattern } = look;
     if (model.aura) {
       const g = ctx.createRadialGradient(0, -L * 0.1, L * 0.05, 0, -L * 0.1, L * 0.75);
-      g.addColorStop(0, `rgba(255,170,60,${0.35 + 0.1 * Math.sin(time * 6)})`);
-      g.addColorStop(1, 'rgba(255,120,40,0)');
+      const ac = typeof model.aura === 'string' ? model.aura : '#ffaa3c';
+      const rr = parseInt(ac.slice(1, 3), 16), gg = parseInt(ac.slice(3, 5), 16), bb = parseInt(ac.slice(5, 7), 16);
+      g.addColorStop(0, `rgba(${rr},${gg},${bb},${0.35 + 0.1 * Math.sin(time * 6)})`);
+      g.addColorStop(1, `rgba(${rr},${gg},${bb},0)`);
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(0, -L * 0.1, L * 0.75, 0, Math.PI * 2); ctx.fill();
     }
@@ -354,6 +559,18 @@
       ctx.globalAlpha = 1; ctx.restore();
     }
     drawPattern(ctx, pattern, color, model, L);
+    if (look.decal && look.decal.glyph) {
+      // centre approximatif de l'aile
+      let cx = 0, cy = 0;
+      for (const [x, y] of model.wing) { cx += x; cy += y; }
+      cx /= model.wing.length; cy /= model.wing.length;
+      const [dx, dy] = df(cx, cy);
+      ctx.save();
+      ctx.font = `${Math.round(L * 0.17)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(look.decal.glyph, dx * L, dy * L);
+      ctx.restore();
+    }
     if (color.shine) {
       ctx.save();
       path(ctx, model.wing, L);
@@ -407,11 +624,22 @@
       case 'gold': return `hsla(45,100%,${Math.round(75 - 15 * t)}%,${a})`;
       case 'rainbow': return `hsla(${Math.round((i * 14 + time * 180) % 360)},95%,62%,${a})`;
       case 'ink': return `rgba(29,52,135,${a})`;
+      case 'mint': return `hsla(${Math.round(150 + 10 * t)},70%,${Math.round(78 - 25 * t)}%,${a})`;
+      case 'smoke': return `rgba(${Math.round(230 - 70 * t)},${Math.round(232 - 70 * t)},${Math.round(238 - 70 * t)},${a * 0.7})`;
+      case 'feather': return `rgba(255,255,255,${a})`;
+      case 'ice': return `hsla(195,100%,${Math.round(92 - 30 * t)}%,${a})`;
+      case 'shadow': return `rgba(${Math.round(90 - 60 * t)},${Math.round(96 - 60 * t)},${Math.round(117 - 60 * t)},${a})`;
+      case 'comet': return `hsla(215,100%,${Math.round(98 - 30 * t)}%,${a})`;
+      case 'pixel': return i % 2 ? `rgba(91,227,122,${a})` : `rgba(61,143,240,${a})`;
+      case 'bubbles': return `rgba(190,233,255,${a})`;
+      case 'blueflame': return `hsla(${Math.round(195 + 35 * t)},100%,${Math.round(88 - 30 * t)}%,${a})`;
+      case 'hearttrail': return `hsla(${Math.round(340 + (i % 3) * 5)},95%,70%,${a})`;
+      case 'electric': return `hsla(52,100%,${Math.round(90 - 20 * t)}%,${a})`;
       case 'sparkle': return i % 3 === 0 ? `rgba(255,255,255,${a})` : `hsla(48,100%,${70 + (i % 2) * 15}%,${a})`;
       case 'confetti': return `hsla(${Math.round((Math.sin(i * 91.7) * 43758.5453 % 1 + 1) % 1 * 360)},90%,60%,${a})`;
       default: return `rgba(255,255,255,${a})`;
     }
   }
 
-  G.Planes = { MODELS, COLORS, PATTERNS, TRAILS, resolve, autoModel, available, unlocksBetween, draw, trailColor };
+  G.Planes = { MODELS, COLORS, PATTERNS, TRAILS, DECALS, resolve, autoModel, available, unlocksBetween, draw, trailColor };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -33,51 +33,96 @@
   }
 
   // ---------------------------------------------------------------- Compétences (XP / niveaux)
-  // Chaque compétence a 3 niveaux. Coût en points de compétence : niveau 1 = 1, niveau 2 = 2, niveau 3 = 3.
+  // Chaque compétence a 5 niveaux. Coût en points : niveau 1 = 1 point, … niveau 5 = 5 points.
+  // Les niveaux 4 et 5 (maîtrise) demandent en plus d'avoir atteint les niveaux de joueur 25 et 40.
+  // v : valeurs par niveau de compétence (indice 0 = non équipée).
+  const MASTERY = { 4: 25, 5: 40 };
+  const pct = x => `${x}%`;
   const SKILLS = [
     { id: 'bounce', type: 'passive', icon: '🏀', name: 'Rebond', req: 2,
-      desc: l => `Rebondit ${l} fois sur le sol (${[0, 60, 70, 80][l]}% de la vitesse conservée)` },
+      v: { keep: [0, 0.6, 0.7, 0.8, 0.85, 0.9] },
+      desc: (l, v) => `Rebondit ${l} fois sur le sol (${Math.round(v.keep[l] * 100)}% de la vitesse conservée)` },
     { id: 'relaunch', type: 'active', icon: '🔁', name: 'Second lancer', req: 2,
-      uses: l => [0, 1, 1, 2][l],
-      desc: l => `Relance l'avion avec un grand regain de vitesse, même au sol (puissance ${['', '★', '★★', '★★★'][l]}, ${[0, 1, 1, 2][l]}× par vol)` },
+      v: { uses: [0, 1, 1, 2, 2, 3], k: [0, 0.8, 1, 1.1, 1.2, 1.3], vc: [0, 1.6, 1.8, 2, 2.2, 2.5] },
+      desc: (l, v) => `Relance l'avion avec un grand regain de vitesse, même au sol (puissance ${'★'.repeat(l)}, ${v.uses[l]}× par vol)` },
     { id: 'feather', type: 'passive', icon: '🪶', name: 'Plume', req: 3,
-      desc: l => `Gravité réduite de ${[0, 8, 14, 20][l]}%` },
-    { id: 'updraft', type: 'active', icon: '🌪️', name: 'Ascension', req: 4,
-      uses: l => [0, 1, 2, 3][l],
-      desc: l => `Un courant d'air te fait monter d'environ 22 m sans perdre de vitesse (${[0, 1, 2, 3][l]}× par vol)` },
-    { id: 'scholar', type: 'passive', icon: '📚', name: 'Érudit', req: 4,
-      desc: l => `+${[0, 20, 40, 60][l]}% d'XP gagnée` },
-    { id: 'supermagnet', type: 'passive', icon: '🌀', name: 'Super aimant', req: 5,
-      desc: l => `Rayon de l'aimant ×${[1, 2, 3, 4][l]}` },
-    { id: 'fortune', type: 'passive', icon: '💎', name: 'Fortune', req: 5,
-      desc: l => `+${[0, 15, 30, 45][l]}% d'argent gagné` },
-    { id: 'nitro', type: 'active', icon: '⚡', name: 'Nitro', req: 6,
-      uses: l => [0, 1, 1, 2][l],
-      desc: l => `Super boost gratuit pendant ${[0, 2, 3, 3][l]} s (${[0, 1, 1, 2][l]}× par vol)` },
-    { id: 'regen', type: 'passive', icon: '♻️', name: 'Recharge', req: 7,
-      desc: l => `Après 1,5 s sans booster, le boost se recharge doucement : jusqu'à ${[0, 1, 2, 3][l]} s récupérées par vol` },
-    { id: 'luck', type: 'passive', icon: '🍀', name: 'Chance', req: 8,
-      desc: l => `+${[0, 30, 60, 100][l]}% de bonus sur la carte` },
+      v: { g: [0, 8, 14, 20, 25, 30] },
+      desc: (l, v) => `Gravité réduite de ${pct(v.g[l])}` },
     { id: 'sturdy', type: 'passive', icon: '🧱', name: 'Origami renforcé', req: 3,
-      desc: l => `L'avion encaisse ${[0, 30, 60, 100][l]}% de choc en plus avant de se plier ou de s'écraser` },
+      v: { t: [0, 30, 60, 100, 140, 200] },
+      desc: (l, v) => `L'avion encaisse ${pct(v.t[l])} de choc en plus avant de se plier ou de s'écraser` },
+    { id: 'updraft', type: 'active', icon: '🌪️', name: 'Ascension', req: 4,
+      v: { uses: [0, 1, 2, 3, 4, 5] },
+      desc: (l, v) => `Un courant d'air te fait monter d'environ 22 m sans perdre de vitesse (${v.uses[l]}× par vol)` },
+    { id: 'scholar', type: 'passive', icon: '📚', name: 'Érudit', req: 4,
+      v: { xp: [0, 20, 40, 60, 80, 100] },
+      desc: (l, v) => `+${pct(v.xp[l])} d'XP gagnée` },
     { id: 'slide', type: 'passive', icon: '🛷', name: 'Glissade', req: 4,
-      desc: l => `Après l'atterrissage, l'avion glisse plus loin (frottement -${[0, 30, 50, 70][l]}%)` },
+      v: { f: [0, 30, 50, 70, 80, 88] },
+      desc: (l, v) => `Après l'atterrissage, l'avion glisse plus loin (frottement -${pct(v.f[l])})` },
+    { id: 'supermagnet', type: 'passive', icon: '🌀', name: 'Super aimant', req: 5,
+      v: { m: [1, 2, 3, 4, 5, 6] },
+      desc: (l, v) => `Rayon de l'aimant ×${v.m[l]}` },
+    { id: 'fortune', type: 'passive', icon: '💰', name: 'Fortune', req: 5,
+      v: { money: [0, 15, 30, 45, 60, 75] },
+      desc: (l, v) => `+${pct(v.money[l])} d'argent gagné` },
     { id: 'flap', type: 'active', icon: '🦅', name: "Battement d'ailes", req: 5,
-      uses: l => [0, 3, 4, 5][l],
-      desc: l => `Un coup d'ailes qui fait remonter un peu et redonne de la vitesse (${[0, 3, 4, 5][l]}× par vol)` },
+      v: { uses: [0, 3, 4, 5, 6, 8] },
+      desc: (l, v) => `Un coup d'ailes qui fait remonter un peu et redonne de la vitesse (${v.uses[l]}× par vol)` },
+    { id: 'nitro', type: 'active', icon: '⚡', name: 'Nitro', req: 6,
+      v: { uses: [0, 1, 1, 2, 2, 3], t: [0, 2, 3, 3, 3.5, 4] },
+      desc: (l, v) => `Super boost gratuit pendant ${String(v.t[l]).replace('.', ',')} s (${v.uses[l]}× par vol)` },
     { id: 'tailwind', type: 'passive', icon: '🍃', name: 'Vent arrière', req: 6,
-      desc: l => `Le vent de face, le sable et le blizzard te freinent ${[0, 30, 60, 90][l]}% moins` },
+      v: { w: [0, 30, 60, 90, 95, 100] },
+      desc: (l, v) => `Le vent de face, le sable et le blizzard te freinent ${pct(v.w[l])} moins` },
+    { id: 'regen', type: 'passive', icon: '♻️', name: 'Recharge', req: 7,
+      v: { rate: [0, 0.2, 0.25, 0.3, 0.35, 0.4], budget: [0, 1, 2, 3, 4, 5] },
+      desc: (l, v) => `Après 1,5 s sans booster, le boost se recharge doucement : jusqu'à ${v.budget[l]} s récupérées par vol` },
+    { id: 'luck', type: 'passive', icon: '🍀', name: 'Chance', req: 8,
+      v: { d: [0, 30, 60, 100, 130, 160] },
+      desc: (l, v) => `+${pct(v.d[l])} de bonus sur la carte` },
     { id: 'shield', type: 'active', icon: '🛡️', name: 'Bouclier de papier', req: 9,
-      uses: () => 1,
-      desc: l => `Pendant ${[0, 6, 8, 10][l]} s, les oiseaux, nuages, rafales et tempêtes ne te font plus rien (1× par vol)` },
-    { id: 'treasure', type: 'passive', icon: '🗝️', name: 'Chasseur de trésor', req: 11,
-      desc: l => `${[0, 50, 100, 150][l]}% de diamants en plus dans le ciel` },
+      v: { uses: [0, 1, 1, 1, 2, 2], t: [0, 6, 8, 10, 12, 15] },
+      desc: (l, v) => `Pendant ${v.t[l]} s, les oiseaux, nuages, rafales et tempêtes ne te font plus rien (${v.uses[l]}× par vol)` },
     { id: 'glider', type: 'active', icon: '🛩️', name: 'Vol plané', req: 10,
-      uses: () => 1,
-      desc: l => `L'avion ne perd plus d'altitude pendant ${[0, 3, 4.5, 6][l]} s (1× par vol)` },
+      v: { uses: [0, 1, 1, 1, 2, 2], t: [0, 3, 4.5, 6, 7.5, 9] },
+      desc: (l, v) => `L'avion ne perd plus d'altitude pendant ${String(v.t[l]).replace('.', ',')} s (${v.uses[l]}× par vol)` },
+    { id: 'treasure', type: 'passive', icon: '🗝️', name: 'Chasseur de trésor', req: 11,
+      v: { d: [0, 50, 100, 150, 200, 300] },
+      desc: (l, v) => `${pct(v.d[l])} de diamants en plus dans le ciel` },
+    // ---- compétences de haut niveau : des objectifs lointains
+    { id: 'midas', type: 'passive', icon: '👑', name: 'Toucher de Midas', req: 15,
+      v: { coin: [1, 1.5, 2, 2.5, 3, 4], gem: [0, 2, 3, 4, 5, 7] },
+      desc: (l, v) => `Les pièces valent ×${String(v.coin[l]).replace('.', ',')} et chacune a ${v.gem[l]}% de chances d'être un diamant` },
+    { id: 'windmaster', type: 'passive', icon: '🌬️', name: 'Maître des vents', req: 18,
+      v: { w: [1, 1.3, 1.6, 1.9, 2.2, 2.5] },
+      desc: (l, v) => `Courants-jets, rafales, thermiques et ascendances ${Math.round((v.w[l] - 1) * 100)}% plus forts` },
+    { id: 'phoenix', type: 'passive', icon: '🌅', name: 'Renaissance', req: 22,
+      v: { n: [0, 1, 1, 1, 2, 2], vc: [0, 1.5, 1.8, 2.1, 2.4, 2.8] },
+      desc: (l, v) => `Au premier contact qui devrait finir le vol (sol, eau, lave ou choc), l'avion renaît et repart (${v.n[l]}× par vol, élan ${'★'.repeat(l)})` },
+    { id: 'hyperglide', type: 'active', icon: '🪁', name: 'Hyper-planeur', req: 26,
+      v: { uses: [0, 1, 1, 1, 2, 2], t: [0, 5, 6, 7, 8, 10] },
+      desc: (l, v) => `Pendant ${v.t[l]} s, l'avion plane deux fois et demie mieux (${v.uses[l]}× par vol)` },
+    { id: 'slowmo', type: 'active', icon: '⏳', name: 'Ralenti', req: 30,
+      v: { uses: [0, 1, 1, 2, 2, 3], t: [0, 3, 4, 5, 6, 7] },
+      desc: (l, v) => `Le temps ralentit pendant ${v.t[l]} s pour viser un bonus ou éviter un obstacle (${v.uses[l]}× par vol)` },
+    { id: 'comet', type: 'active', icon: '☄️', name: 'Comète', req: 35,
+      v: { uses: [0, 1, 1, 1, 2, 2], t: [0, 2, 2.5, 3, 3.5, 4] },
+      desc: (l, v) => `Fonce comme une comète pendant ${String(v.t[l]).replace('.', ',')} s, sans craindre ni pièges ni chocs (${v.uses[l]}× par vol)` },
+    { id: 'legend', type: 'passive', icon: '🌟', name: 'Légende', req: 45,
+      v: { extra: [0, 1, 1, 2, 2, 3], gain: [0, 5, 10, 15, 20, 25] },
+      desc: (l, v) => `+${v.extra[l]} utilisation${v.extra[l] > 1 ? 's' : ''} pour chaque compétence active et +${pct(v.gain[l])} d'argent et d'XP` },
   ];
-  const SKILL_MAX = 3;
-  const SLOT_LEVELS = [2, 6, 12, 20]; // niveau requis pour chaque emplacement
+  // anciennes définitions : uses(l) et desc(l) à partir de v
+  for (const sk of SKILLS) {
+    const d = sk.desc;
+    sk.desc = l => d(l, sk.v);
+    if (sk.v.uses) sk.uses = l => sk.v.uses[l];
+  }
+  const SKILL_MAX = 5;
+  const SLOT_LEVELS = [2, 6, 12, 20, 35]; // niveau requis pour chaque emplacement
+  // niveau de joueur nécessaire pour monter une compétence au niveau n
+  function skillLevelReq(sk, n) { return Math.max(sk.req, MASTERY[n] || 0); }
 
   function skillCost(nextLevel) { return nextLevel; }
 
@@ -88,6 +133,8 @@
     while (rest >= xpForNext(level)) { rest -= xpForNext(level); level++; }
     return { level, current: rest, needed: xpForNext(level) };
   }
+  // points de compétence gagnés : 1 par niveau, puis 2 par niveau au-delà du niveau 20
+  function totalPoints(level) { return level - 1 + Math.max(0, level - 20); }
   function spentSkillPoints(skills) {
     let s = 0;
     for (const id in skills) { const l = skills[id] || 0; s += (l * (l + 1)) / 2; }
@@ -112,45 +159,53 @@
     const launchHeight = upVal('height');
     const bonus = upVal('bonus');
 
+    const V = (id, key) => { const def = SKILLS.find(x => x.id === id); return def.v[key][sk(id)]; };
+    const legendGain = 1 + V('legend', 'gain') / 100;
     const s = {
       cl, cd,
       vCruise: Math.sqrt(GRAVITY / cl),
       vStall: 0.55 * Math.sqrt(GRAVITY / cl),
       liftMax: 2.3 * GRAVITY,
-      gravity: 1 - [0, 0.08, 0.14, 0.2][sk('feather')],
+      gravity: 1 - V('feather', 'g') / 100,
       launchSpeed, launchHeight,
       tank: upVal('tank'),
       thrust: upVal('thrust'),
-      magnet: upVal('magnet') * [1, 2, 3, 4][sk('supermagnet')],
+      magnet: upVal('magnet') * V('supermagnet', 'm'),
       bonus,
-      moneyMult: upVal('money') * (1 + [0, 0.15, 0.3, 0.45][sk('fortune')]),
-      xpMult: 1 + [0, 0.2, 0.4, 0.6][sk('scholar')],
+      moneyMult: upVal('money') * (1 + V('fortune', 'money') / 100) * legendGain,
+      xpMult: (1 + V('scholar', 'xp') / 100) * legendGain,
       bounces: sk('bounce'),
-      bounceKeep: [0, 0.6, 0.7, 0.8][sk('bounce')],
-      regen: [0, 0.2, 0.25, 0.3][sk('regen')],
-      regenBudget: [0, 1, 2, 3][sk('regen')], // secondes de boost récupérables par vol
-      density: 1 + [0, 0.3, 0.6, 1][sk('luck')],
-      toughness: 1 + [0, 0.3, 0.6, 1][sk('sturdy')],
-      slideMult: 1 - [0, 0.3, 0.5, 0.7][sk('slide')],
-      tailwind: [0, 0.3, 0.6, 0.9][sk('tailwind')],
-      diamondMult: 1 + [0, 0.5, 1, 1.5][sk('treasure')],
+      bounceKeep: V('bounce', 'keep'),
+      regen: V('regen', 'rate'),
+      regenBudget: V('regen', 'budget'), // secondes de boost récupérables par vol
+      density: 1 + V('luck', 'd') / 100,
+      toughness: 1 + V('sturdy', 't') / 100,
+      slideMult: 1 - V('slide', 'f') / 100,
+      tailwind: V('tailwind', 'w') / 100,
+      diamondMult: 1 + V('treasure', 'd') / 100,
+      coinValue: V('midas', 'coin'),
+      coinGem: V('midas', 'gem') / 100,
+      windMult: V('windmaster', 'w'),
+      phoenix: V('phoenix', 'n'),
+      phoenixVc: V('phoenix', 'vc'),
       // Altitude max à laquelle on fait apparaître des bonus : dépend de l'énergie de lancer
       spawnAlt: Math.max(16, Math.min(140, launchHeight + (launchSpeed * launchSpeed) / (2 * GRAVITY) * 0.6)),
       actives: [],
       passives: [],
     };
+    const extraUses = V('legend', 'extra');
     for (const id of equipped) {
       const def = SKILLS.find(x => x.id === id);
       const lvl = save.skills[id] || 0;
       if (!def || lvl <= 0) continue;
-      if (def.type === 'active') s.actives.push({ id, lvl, icon: def.icon, name: def.name, uses: def.uses(lvl) });
+      if (def.type === 'active') s.actives.push({ id, lvl, v: def.v, icon: def.icon, name: def.name, uses: def.uses(lvl) + extraUses });
       else s.passives.push({ id, lvl, icon: def.icon, name: def.name });
     }
     return s;
   }
 
   G.Data = {
-    GRAVITY, UPGRADES, SKILLS, SKILL_MAX, SLOT_LEVELS,
-    upgradeCost, skillCost, xpForNext, levelInfo, spentSkillPoints, unlockedSlots, computeStats,
+    GRAVITY, UPGRADES, SKILLS, SKILL_MAX, SLOT_LEVELS, MASTERY,
+    upgradeCost, skillCost, skillLevelReq, totalPoints, xpForNext, levelInfo, spentSkillPoints, unlockedSlots, computeStats,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

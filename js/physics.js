@@ -162,6 +162,7 @@
       liftT: 0, liftDur: 1, liftRate0: 0, liftRate: 0, nitroT: 0, glideT: 0, starT: 0, inJet: false,
       inSand: false, inGust: false, sink: 0, rise: 0,
       crumple: 0, burnt: false, shieldT: 0, diamonds: 0,
+      hyperT: 0, slowT: 0, cometT: 0, phoenixLeft: stats.phoenix || 0,
       regenLeft: stats.regenBudget || 0, sinceBoost: 9,
       bouncesLeft: stats.bounces,
       maxX: 0, time: 0,
@@ -205,21 +206,28 @@
       // Toujours assez de vitesse pour voler : jamais sous ~1,6× la vitesse de croisière
       if (p.state === 'sliding') { p.state = 'flying'; p.y = ground(p.x) + 0.3; }
       const cur = Math.hypot(p.vx, p.vy);
-      const speed = Math.max(cur + 5, stats.launchSpeed * [0, 0.8, 1, 1.1][a.lvl], stats.vCruise * [0, 1.6, 1.8, 2][a.lvl]);
+      const speed = Math.max(cur + 5, stats.launchSpeed * a.v.k[a.lvl], stats.vCruise * a.v.vc[a.lvl]);
       setVelocity(p, speed, 0.18);
     } else if (id === 'updraft') {
-      startLift(p, stats, 22 * stats.bonus, 1.4);
+      startLift(p, stats, 22 * stats.bonus * (stats.windMult || 1), 1.4);
     } else if (id === 'nitro') {
-      p.nitroT = [0, 2, 3, 3][a.lvl];
+      p.nitroT = a.v.t[a.lvl];
     } else if (id === 'glider') {
-      p.glideT = [0, 3, 4.5, 6][a.lvl];
+      p.glideT = a.v.t[a.lvl];
     } else if (id === 'flap') {
       // battement d'ailes : petit coup vers le haut et un peu de vitesse
       startLift(p, stats, 6, 0.45);
       const sp = Math.hypot(p.vx, p.vy);
       setVelocity(p, sp + 2.5, Math.atan2(p.vy, p.vx));
     } else if (id === 'shield') {
-      p.shieldT = [0, 6, 8, 10][a.lvl];
+      p.shieldT = a.v.t[a.lvl];
+    } else if (id === 'hyperglide') {
+      p.hyperT = a.v.t[a.lvl];
+    } else if (id === 'slowmo') {
+      p.slowT = a.v.t[a.lvl];
+    } else if (id === 'comet') {
+      p.cometT = a.v.t[a.lvl];
+      p.shieldT = Math.max(p.shieldT, p.cometT);
     }
     return true;
   }
@@ -232,6 +240,7 @@
 
       let cl = s.cl, cd = s.cd;
       if (p.crumple > 0) { cd *= 1 + 0.8 * p.crumple; cl *= 1 - 0.25 * p.crumple; } // avion plié : plane moins bien
+      if (p.hyperT > 0) { p.hyperT -= dt; cd *= 0.4; }                                 // Hyper-planeur
       if (p.shieldT > 0) p.shieldT -= dt;
       p.gliding = !!input.glide;
       if (p.gliding) { cl *= 1.45; cd *= 1.22; }
@@ -287,8 +296,10 @@
       // Puissance limitée : le boost pousse moins fort quand l'avion va déjà très vite
       thrust *= Math.min(1, 16 / speed);
       if (p.starT > 0) { p.starT -= dt; thrust += 7 * Math.min(1, 30 / speed); }
-      if (p.inJet) thrust += 9 * s.bonus * Math.min(1, 35 / speed);
-      if (p.inGust) thrust += 8 * s.bonus * Math.min(1, 30 / speed); // rafale dans le dos
+      const wm = s.windMult || 1;                                    // Maître des vents
+      if (p.inJet) thrust += 9 * s.bonus * wm * Math.min(1, 35 / speed);
+      if (p.inGust) thrust += 8 * s.bonus * wm * Math.min(1, 30 / speed); // rafale dans le dos
+      if (p.cometT > 0) { p.cometT -= dt; thrust += 35 * Math.min(1, 60 / speed); p.boosting = true; } // Comète
 
       const calm = 1 - (s.tailwind || 0);          // compétence Vent arrière
       D += (s.headwind || 0) * calm;               // vent de face
@@ -316,11 +327,23 @@
         p.liftT -= dt;
       }
       if (p.sink > 0 && !holdAlt) p.y -= p.sink * dt; // rafale descendante : l'air plonge
-      if (p.rise > 0) p.y += p.rise * dt;              // thermique / bouche d'aération
+      if (p.rise > 0) p.y += p.rise * (s.windMult || 1) * dt; // thermique / bouche d'aération
 
       const gh = ground(p.x);
       const water = s.map && s.map.water && gh < 0;
       const floor = water ? 0 : gh;
+      // Renaissance (une fois par vol) ou Comète : l'avion repart au lieu de finir son vol
+      if (p.y <= floor && (p.phoenixLeft > 0 || p.cometT > 0) && !(p.bouncesLeft > 0 && sp > 4)) {
+        const wallHit = !water && gh > prevY + 0.3 && prevY > ground(prevX) - 0.05;
+        if (wallHit) p.x = prevX - 0.05;
+        const comet = p.cometT > 0;
+        if (!comet) { p.phoenixLeft--; p.crumple = 0; p.burnt = false; }
+        p.y = Math.max(prevY, ground(p.x), water ? 0 : -99) + 0.4;
+        setVelocity(p, comet ? sp : Math.max(sp, s.vCruise * (s.phoenixVc || 1.5)), wallHit ? 0.75 : 0.45);
+        ev.push(comet ? 'bounce' : 'phoenix');
+        if (p.x > p.maxX) p.maxX = p.x;
+        return;
+      }
       if (p.y <= floor && !water) {
         // ---- Impact : vitesse avec laquelle l'avion rentre dans la surface ----
         const wall = gh > prevY + 0.3 && prevY > ground(prevX) - 0.05; // le sol « saute » devant : c'est un mur
@@ -610,9 +633,10 @@
       const ang = Math.atan2(p.vy, p.vx);
       setVelocity(p, sp + 9 * s.bonus, Math.max(ang, -0.2));
     } else if (type === 'lift') {
-      startLift(p, s, 11 * s.bonus, 0.9);
+      startLift(p, s, 11 * s.bonus * (s.windMult || 1), 0.9);
     } else if (type === 'coin') {
-      p.coins++;
+      p.coins += s.coinValue || 1;                      // Toucher de Midas
+      if (s.coinGem && Math.random() < s.coinGem) p.diamonds++;
     } else if (type === 'diamond') {
       p.diamonds++;
     } else if (type === 'bird') {

@@ -1861,23 +1861,37 @@
     ctx.lineCap = 'round';
     const n = trail.length;
     const strong = look.trail.id !== 'white';
-    if (look.trail.dots) {
-      for (let i = 1; i < n; i += 1) {
-        const a = (i / n) * 0.9;
-        ctx.fillStyle = G.Planes.trailColor(look.trail, n - i, n, a, time);
-        const r = look.trail.id === 'ink' ? 1.5 + (i / n) * 4 : 1.2 + ((i * 7) % 3);
-        const jx = look.trail.id === 'ink' ? 0 : Math.sin(i * 12.9) * 3, jy = look.trail.id === 'ink' ? 0 : Math.cos(i * 7.7) * 3;
-        ctx.beginPath(); ctx.arc(sx(trail[i].x) + jx, sy(trail[i].y) + jy, r, 0, Math.PI * 2); ctx.fill();
+    const tr = look.trail;
+    if (tr.dots) {
+      for (let i = 1; i < n; i += (tr.shape === 'puff' || tr.shape === 'feather') ? 2 : 1) {
+        const f = i / n, a = f * 0.9;
+        const col = G.Planes.trailColor(tr, n - i, n, a, time);
+        const x = sx(trail[i].x), y = sy(trail[i].y);
+        const jx = tr.id === 'ink' ? 0 : Math.sin(i * 12.9) * 3, jy = tr.id === 'ink' ? 0 : Math.cos(i * 7.7) * 3;
+        ctx.fillStyle = col; ctx.strokeStyle = col;
+        if (tr.shape === 'puff') { ctx.beginPath(); ctx.arc(x, y, 2 + (1 - f) * 7, 0, Math.PI * 2); ctx.fill(); }
+        else if (tr.shape === 'feather') { ctx.save(); ctx.translate(x + jx, y + jy); ctx.rotate(i * 0.9); ctx.beginPath(); ctx.ellipse(0, 0, 5, 1.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+        else if (tr.shape === 'square') { const r = 2 + (i % 3); ctx.fillRect(Math.round((x + jx) / 4) * 4, Math.round((y + jy) / 4) * 4, r, r); }
+        else if (tr.shape === 'ring') { ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + jx, y + jy, 1.5 + (i % 4), 0, Math.PI * 2); ctx.stroke(); }
+        else if (tr.shape === 'heart') {
+          const r = 3 + (i % 2); ctx.beginPath(); ctx.moveTo(x + jx, y + jy + r);
+          ctx.bezierCurveTo(x + jx - r * 1.4, y + jy - r * 0.2, x + jx - r * 0.6, y + jy - r * 1.3, x + jx, y + jy - r * 0.4);
+          ctx.bezierCurveTo(x + jx + r * 0.6, y + jy - r * 1.3, x + jx + r * 1.4, y + jy - r * 0.2, x + jx, y + jy + r); ctx.fill();
+        } else {
+          const r = tr.id === 'ink' ? 1.5 + f * 4 : 1.2 + ((i * 7) % 3);
+          ctx.beginPath(); ctx.arc(x + jx, y + jy, r, 0, Math.PI * 2); ctx.fill();
+        }
       }
       return;
     }
     for (let i = 1; i < n; i++) {
       const a = (i / n) * (strong ? 0.8 : 0.55);
       ctx.strokeStyle = G.Planes.trailColor(look.trail, n - i, n, a, time);
-      ctx.lineWidth = 1 + (i / n) * (strong ? 4 : 2.5);
+      ctx.lineWidth = (1 + (i / n) * (strong ? 4 : 2.5)) * (tr.wide ? 2.2 : 1);
       ctx.beginPath();
-      ctx.moveTo(sx(trail[i - 1].x), sy(trail[i - 1].y));
-      ctx.lineTo(sx(trail[i].x), sy(trail[i].y));
+      const jit = tr.jitter ? () => (Math.random() - 0.5) * 6 : () => 0;
+      ctx.moveTo(sx(trail[i - 1].x) + jit(), sy(trail[i - 1].y) + jit());
+      ctx.lineTo(sx(trail[i].x) + jit(), sy(trail[i].y) + jit());
       ctx.stroke();
     }
   }

@@ -17,10 +17,10 @@
       runs: 0,
       upgrades: {},
       skills: {},
-      slots: [null, null, null, null],
+      slots: [null, null, null, null, null],
       diamonds: 0,
       settings: { sound: true, vibration: true },
-      plane: { model: 'auto', color: 'blanc', pattern: 'none', trail: 'white', owned: [] },
+      plane: { model: 'auto', color: 'blanc', pattern: 'none', trail: 'white', decal: 'none', owned: [] },
       currentMap: 'prairie',
       maps: { prairie: { unlocked: true, best: 0, last: 0 } },
       updatedAt: 0,
@@ -43,8 +43,8 @@
     if (!out.maps.prairie) out.maps.prairie = { unlocked: true, best: +obj.record || 0, last: +obj.lastDistance || 0 };
     out.maps.prairie.unlocked = true;
     if (!out.maps[out.currentMap] || !out.maps[out.currentMap].unlocked) out.currentMap = 'prairie';
-    out.slots = Array.isArray(obj.slots) ? obj.slots.slice(0, 4) : [null, null, null, null];
-    while (out.slots.length < 4) out.slots.push(null);
+    out.slots = Array.isArray(obj.slots) ? obj.slots.slice(0, 5) : [null, null, null, null, null];
+    while (out.slots.length < 5) out.slots.push(null);
     for (const k of ['money', 'xp', 'record', 'totalDistance', 'runs', 'updatedAt', 'lastDistance', 'diamonds']) {
       out[k] = Number.isFinite(+out[k]) ? +out[k] : 0;
     }

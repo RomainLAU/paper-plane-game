@@ -395,6 +395,7 @@ body.desktop .skill-btn .key {
 .line.stacked .ticks { padding-top: 6px; }
 .line.stacked .line-actions { grid-column: 2 / 4; }
 .line.stacked .price { min-height: 36px; padding: 4px 12px; }
+.price.mastery { border-color: var(--marge); color: var(--marge); font: 300 var(--t-xs)/1.3 var(--f-main); }
 
 /* niveaux : petites cases cochées dans la réglure */
 .ticks { display: flex; gap: 2px; justify-content: flex-end; }

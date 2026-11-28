@@ -177,6 +177,7 @@
   }
   const PK_COLOR = { boost: '#ff8a2b', speed: '#ffd23f', lift: '#5be37a', coin: '#ffe066', bird: '#e8e8f0', balloon: '#ff7a7a', star: '#ffe14d', diamond: '#7fe3ff', jet: '#ffffff' , sand: '#e0b96a', down: '#9fc4ff', gull: '#ffffff', storm: '#d9e4ff'};
   const PK_TEXT_EXTRA = { shield: '🛡️ Bloqué', up: '⏫ Air chaud', gust: '💨 Vent dans le dos' };
+  // pièces : valeur fractionnaire possible (Toucher de Midas)
   const PK_TEXT = { boost: '🔥 Boost', speed: '⚡ Vitesse', lift: '⏫ Ascendance', bird: '🐦 Hop !', balloon: '🎈 Boing !', star: '⭐ Étoile !', diamond: '💎 +5', jet: '🌬️ Courant-jet !' , sand: '🌪️ Tempête de sable !', down: '⬇️ Rafale !', gull: '🐦 Aïe !', storm: '⚡ Zap !'};
   function floater(x, y, text, color) {
     S.floaters.push({ x, y, text, color, life: 1.1, max: 1.1 });
@@ -457,7 +458,9 @@
     if (S.mode === 'play' && !S.paused) {
       S.time += dt;
       if (p.state === 'flying' || p.state === 'sliding' || p.state === 'falling') {
-        S.acc += dt;
+        const slow = p.slowT > 0;
+        if (slow) p.slowT -= dt;
+        S.acc += slow ? dt * 0.4 : dt;
         const pad = S.pad || {};
         const input = {
           glide: S.glidePointers.size > 0 || glideKeys.size > 0 || pad.glide,
@@ -484,6 +487,7 @@
         for (const e of ev) {
           if (e === 'bounce') { Sfx.bounce(); UI.vibrate(30); burst(p.x, p.y, '#b08850', 10, 6); }
           else if (e === 'land') { Sfx.land(); UI.vibrate(40); burst(p.x, p.y, '#a07a48', 14, 5); }
+          else if (e === 'phoenix') { Sfx.levelUp(); UI.vibrate([30, 30, 60]); burst(p.x, p.y, '#ffb347', 30, 10); burst(p.x, p.y, '#ffe14d', 20, 6); floater(p.x, p.y + 3, '🌅 Renaissance !', '#ffe14d'); }
           else if (e === 'crash') { Sfx.crunch(true); UI.vibrate([60, 40, 80]); paperBits(p.x, p.y, 22); floater(p.x, p.y + 3, 'Écrasé !', '#ffd0d4'); }
           else if (e === 'bend') { Sfx.crunch(false); UI.vibrate(40); paperBits(p.x, p.y, 8); floater(p.x, p.y + 3, 'Nez plié', '#ffffff'); }
           else if (e === 'bonk') { Sfx.crunch(false); UI.vibrate(40); paperBits(p.x, p.y, 8); floater(p.x, p.y + 3, 'Paf, un mur', '#ffffff'); }

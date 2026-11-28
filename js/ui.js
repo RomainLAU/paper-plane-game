@@ -30,7 +30,7 @@
   function renderProfile() {
     const d = Save.data;
     const li = Data.levelInfo(d.xp);
-    const points = li.level - 1 - Data.spentSkillPoints(d.skills);
+    const points = Data.totalPoints(li.level) - Data.spentSkillPoints(d.skills);
     $('m-level').textContent = li.level;
     $('m-xp-text').textContent = `${fmt(li.current)} / ${fmt(li.needed)} XP`;
     $('m-xp-bar').style.width = `${(li.current / li.needed) * 100}%`;
@@ -42,7 +42,7 @@
     $('m-map').textContent = `${map.icon} ${map.name}`;
     // Pastille sur l'onglet compétences s'il y a quelque chose à faire
     const nSlots = Data.unlockedSlots(li.level);
-    const canBuy = Data.SKILLS.some(s => li.level >= s.req && (d.skills[s.id] || 0) < Data.SKILL_MAX && points >= Data.skillCost((d.skills[s.id] || 0) + 1));
+    const canBuy = Data.SKILLS.some(s => { const n = (d.skills[s.id] || 0) + 1; return n <= Data.SKILL_MAX && li.level >= Data.skillLevelReq(s, n) && points >= Data.skillCost(n); });
     const freeSlot = d.slots.slice(0, nSlots).some(x => !x) && Data.SKILLS.some(s => (d.skills[s.id] || 0) > 0 && !d.slots.includes(s.id));
     $('skills-dot').classList.toggle('hidden', !(canBuy || freeSlot));
     const seen = d.plane.seenLevel || 1;
@@ -85,9 +85,9 @@
   function renderSkills() {
     const d = Save.data;
     const li = Data.levelInfo(d.xp);
-    const points = li.level - 1 - Data.spentSkillPoints(d.skills);
+    const points = Data.totalPoints(li.level) - Data.spentSkillPoints(d.skills);
     const nSlots = Data.unlockedSlots(li.level);
-    let html = `<p class="intro">Chaque niveau gagné te donne un point. Dépense tes points pour débloquer ou améliorer une compétence, puis range-la dans un emplacement pour l'emporter en vol. Il te reste <b>${points} point${points > 1 ? 's' : ''}</b>.</p>`;
+    let html = `<p class="intro">Chaque niveau gagné te donne un point, et deux points à partir du niveau 21. Dépense tes points pour débloquer ou améliorer une compétence, puis range-la dans un emplacement pour l'emporter en vol. Les niveaux 4 et 5 d'une compétence (la maîtrise) s'ouvrent aux niveaux ${Data.MASTERY[4]} et ${Data.MASTERY[5]}. Il te reste <b>${points} point${points > 1 ? 's' : ''}</b>.</p>`;
     html += '<div class="slots" aria-label="Emplacements de compétences">';
     for (let i = 0; i < Data.SLOT_LEVELS.length; i++) {
       if (i >= nSlots) {
@@ -105,11 +105,13 @@
       const locked = li.level < sk.req;
       const equipped = d.slots.slice(0, nSlots).includes(sk.id);
       const cost = Data.skillCost(l + 1);
-      const canUp = !locked && l < Data.SKILL_MAX && points >= cost;
+      const nextReq = l < Data.SKILL_MAX ? Data.skillLevelReq(sk, l + 1) : 0;
+      const canUp = !locked && l < Data.SKILL_MAX && li.level >= nextReq && points >= cost;
       let actions = '';
       if (locked) actions = `<span class="price">au niveau ${sk.req}</span>`;
       else {
-        if (l < Data.SKILL_MAX) actions += `<button class="price ${canUp ? 'can' : ''}" data-skillup="${sk.id}">${l === 0 ? 'Débloquer' : 'Améliorer'}, ${cost} pt${cost > 1 ? 's' : ''}</button>`;
+        if (l < Data.SKILL_MAX && li.level < nextReq) actions += `<span class="price mastery">Maîtrise ${l + 1} au niveau ${nextReq}</span>`;
+        else if (l < Data.SKILL_MAX) actions += `<button class="price ${canUp ? 'can' : ''}" data-skillup="${sk.id}">${l === 0 ? 'Débloquer' : 'Améliorer'}, ${cost} pt${cost > 1 ? 's' : ''}</button>`;
         if (l > 0) actions += equipped
           ? `<button class="price" data-unequip-id="${sk.id}">Retirer</button>`
           : `<button class="price equip" data-equip="${sk.id}">Équiper</button>`;
@@ -205,6 +207,9 @@
         <p class="next">${next ? `Prochain modèle : ${next.name}, au niveau ${next.level}` : 'Tu as tous les modèles gagnés par niveau. Les autres s\'achètent en diamants.'}</p>
       </div>
     </div>`;
+    const all = [...P.MODELS, ...P.COLORS, ...P.PATTERNS, ...P.TRAILS, ...P.DECALS];
+    const have = all.filter(x => P.available(x, level, owned)).length;
+    html += `<p class="paper-note">Ta collection : <b>${have} sur ${all.length}</b> apparences. Les dernières se gagnent jusqu'au niveau 50, les autres s'achètent en diamants.</p>`;
     html += '<h3 class="group-title">Modèle</h3><div class="chips">';
     html += `<button class="chip ${look.auto ? 'sel' : ''}" data-look="model:auto"><canvas class="mini" data-m="${P.autoModel(level).id}"></canvas><span>Auto</span></button>`;
     for (const m of P.MODELS) {
@@ -216,6 +221,9 @@
       rainbow: 'linear-gradient(135deg,#ff8a8a,#ffe680,#8affa8,#8ad8ff,#c08aff)',
       holo: 'linear-gradient(135deg,#ffd6f0,#d6f0ff,#e6ffd6,#fff3c4)',
       galaxy: 'radial-gradient(circle at 30% 30%, #ffffff 0 1px, transparent 2px), radial-gradient(circle at 70% 60%, #ffffff 0 1px, transparent 2px), linear-gradient(135deg,#1b1046,#4a2a9a,#1f5fb8)',
+      ocean: 'linear-gradient(135deg,#9fe3ff,#3d9be0,#1f5fa8)', candy: 'linear-gradient(135deg,#ffc9e3,#fff3b8,#bde9ff)',
+      sunset: 'linear-gradient(135deg,#ffd36b,#ff8a5b,#c2456b)', lava: 'linear-gradient(135deg,#ffe066,#ff7a1f,#b3261e)',
+      aurora: 'linear-gradient(135deg,#5be3a8,#3dc4e0,#9a6bff)',
     };
     for (const c of P.COLORS) {
       const st = state(c);
@@ -228,10 +236,15 @@
       html += `<button class="chip ${state(pt)} ${look.pattern.id === pt.id ? 'sel' : ''}" ${attrs('pattern', pt)} title="${pt.name}">
         <canvas class="mini" data-p="${pt.id}"></canvas><span>${label(pt, pt.name)}</span></button>`;
     }
+    html += '</div><h3 class="group-title">Autocollant</h3><div class="chips">';
+    for (const dc of P.DECALS) {
+      html += `<button class="chip ${state(dc)} ${look.decal.id === dc.id ? 'sel' : ''}" ${attrs('decal', dc)} title="${dc.name}">
+        <canvas class="mini" data-dc="${dc.id}"></canvas><span>${label(dc, dc.name)}</span></button>`;
+    }
     html += '</div><h3 class="group-title">Traînée</h3><div class="chips">';
     for (const t of P.TRAILS) {
       const bg = t.id === 'rainbow' ? 'linear-gradient(90deg,#ff5d5d,#ffd23f,#5be37a,#3dd6f0,#8a5cff)'
-        : t.dots ? `radial-gradient(circle, ${t.preview[0]} 0 2px, transparent 3px) 0 0 / 8px 10px, ${t.preview[1]}22`
+        : t.dots ? `radial-gradient(circle, ${t.preview[1]} 0 2px, transparent 3px) 0 0 / 8px 10px, ${t.preview[0]}66`
         : `linear-gradient(90deg, ${t.preview[0]}, ${t.preview[1]})`;
       html += `<button class="chip trail ${state(t)} ${look.trail.id === t.id ? 'sel' : ''}" ${attrs('trail', t)} title="${t.name}">
         <i style="background:${bg}"></i><span>${label(t, t.name)}</span></button>`;
@@ -250,6 +263,7 @@
       if (cv.dataset.m) l.model = P.MODELS.find(m => m.id === cv.dataset.m);
       if (cv.dataset.m && cv.dataset.m !== look.model.id && !P.available(l.model, level, owned)) l.color = P.COLORS[0];
       if (cv.dataset.p) l.pattern = P.PATTERNS.find(x => x.id === cv.dataset.p);
+      if (cv.dataset.dc) l.decal = P.DECALS.find(x => x.id === cv.dataset.dc);
       c.translate(w / 2 + 2, h / 2 + 5);
       c.rotate(-0.12);
       P.draw(c, Math.min(w * 0.8, h * 1.4), l, 0.5);
@@ -315,7 +329,7 @@
     b = e.target.closest('[data-buy-look]');
     if (b) {
       const [kind, id] = b.dataset.buyLook.split(':');
-      const list = { model: G.Planes.MODELS, color: G.Planes.COLORS, pattern: G.Planes.PATTERNS, trail: G.Planes.TRAILS }[kind];
+      const list = { model: G.Planes.MODELS, color: G.Planes.COLORS, pattern: G.Planes.PATTERNS, trail: G.Planes.TRAILS, decal: G.Planes.DECALS }[kind];
       const item = list.find(x => x.id === id);
       const d = Save.data;
       if ((d.diamonds || 0) < item.diamonds) { Sfx.error(); toast(`Il te manque ${item.diamonds - (d.diamonds || 0)} 💎 pour ${item.name}`); return; }
@@ -411,9 +425,10 @@
     const s = Data.SKILLS.find(x => x.id === id);
     const li = Data.levelInfo(d.xp);
     const l = d.skills[id] || 0;
-    const points = li.level - 1 - Data.spentSkillPoints(d.skills);
+    const points = Data.totalPoints(li.level) - Data.spentSkillPoints(d.skills);
     const cost = Data.skillCost(l + 1);
-    if (li.level < s.req || l >= Data.SKILL_MAX) return;
+    if (l >= Data.SKILL_MAX) return;
+    if (li.level < Data.skillLevelReq(s, l + 1)) { Sfx.error(); toast(`Le niveau ${l + 1} de ${s.name} s'ouvre au niveau ${Data.skillLevelReq(s, l + 1)}`); return; }
     if (points < cost) { Sfx.error(); toast(`Il te faut ${cost} point${cost > 1 ? 's' : ''}. Vole pour monter de niveau.`); return; }
     d.skills[id] = l + 1;
     // Équipe automatiquement si un slot est libre
@@ -490,7 +505,8 @@
     $('res-dia-label').classList.toggle('hidden', !r.diamonds);
     const notes = [];
     if (r.levelsGained > 0) {
-      notes.push(`Niveau ${r.level}, +${r.levelsGained} point${r.levelsGained > 1 ? 's' : ''}`);
+      const gained = Data.totalPoints(r.level) - Data.totalPoints(r.level - r.levelsGained);
+      notes.push(`Niveau ${r.level}, +${gained} point${gained > 1 ? 's' : ''}`);
       if (r.newSlots > 0) notes.push('Nouvel emplacement de compétence');
       const newSkills = Data.SKILLS.filter(sk => sk.req > r.level - r.levelsGained && sk.req <= r.level);
       if (newSkills.length) notes.push(`À découvrir : ${newSkills.map(sk => sk.name).join(', ')}`);
