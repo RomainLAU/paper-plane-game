@@ -53,6 +53,18 @@
     let VH;
     if (p.state === 'aim') VH = clamp((alt + 8) / 0.62, VIEW_MIN, VIEW_MAX);
     else VH = clamp(VIEW_MIN + Math.min(alt, 36) * 0.5 + clamp((speed - 14) * 0.45, 0, 18), VIEW_MIN, VIEW_MAX);
+    // Obstacles à venir (pics, piliers, immeubles) : on dézoome pour les voir en entier à temps
+    let aheadTop = -1e9, aheadBase = 1e9;
+    if (p.state !== 'aim') {
+      const look = Math.max(60, (W / cam.ppm) * 0.85, Math.hypot(p.vx, p.vy) * 3.5);
+      for (let x = p.x - 4; x <= p.x + look; x += 2) {
+        const gTop = ground(x), gBase = terrain(x);
+        if (gTop > aheadTop) aheadTop = gTop;
+        if (gBase < aheadBase) aheadBase = gBase;
+      }
+    }
+    const tall = aheadTop - aheadBase > 12 && aheadTop > p.y - 35;
+    if (tall) VH = clamp(Math.max(VH, (Math.max(aheadTop + 6, p.y + 8) - aheadBase + 3) / 0.9), VIEW_MIN, 110);
     cam.ppm = lerp(cam.ppm, H / VH, k);
     // Plus on va vite, plus l'avion est placé à gauche pour voir loin devant
     const anchorTarget = p.state === 'aim' ? 0.28 : 0.3 - clamp((speed - 15) / 400, 0, 0.07);
@@ -62,7 +74,11 @@
     // Près du sol on montre le sol ; plus haut, l'avion reste un peu au-dessus du centre
     const bottomA = cam.gh - 0.1 * viewM;
     const bottomB = p.y - 0.6 * viewM;
-    const target = Math.max(bottomA, bottomB);
+    let target = Math.max(bottomA, bottomB);
+    if (tall) {
+      target = Math.min(target, aheadBase - 0.04 * viewM);               // voir le pied de l'obstacle
+      if (target + viewM < aheadTop + 5) target = aheadTop + 5 - viewM; // et son sommet
+    }
     cam.bottom = instant ? target : lerp(cam.bottom, target, Math.min(1, dt * 5));
     // L'avion ne doit jamais sortir de l'écran
     cam.bottom = clamp(cam.bottom, p.y - 0.82 * viewM, p.y - 0.12 * viewM);
@@ -292,10 +308,11 @@
   function groundVisible() { return sy(cam.gh) < H + 300; }
 
   function drawGround() {
-    if (sy(terrain(cam.left)) > H + 400 && sy(0) > H + 400) return;
     const stepPx = 6;
     const top = [];
-    for (let x = 0; x <= W + stepPx; x += stepPx) top.push([x, sy(terrain(cam.left + x / cam.ppm))]);
+    let minY = Infinity;
+    for (let x = 0; x <= W + stepPx; x += stepPx) { const y = sy(terrain(cam.left + x / cam.ppm)); top.push([x, y]); if (y < minY) minY = y; }
+    if (minY > H + 2) return; // aucun relief visible
     // Terre
     ctx.beginPath();
     ctx.moveTo(0, H + 2);
@@ -314,7 +331,7 @@
     top.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     for (let i = top.length - 1; i >= 0; i--) {
       const [x, y] = top[i];
-      ctx.lineTo(x, y + depth + Math.sin((cam.left * cam.ppm + x) * 0.15) * depth * 0.18);
+      ctx.lineTo(x, y + depth + Math.sin((cam.left + x / cam.ppm) * 2.1) * depth * 0.18); // ondulation fixée au sol
     }
     ctx.closePath();
     const grass = ctx.createLinearGradient(0, gTop, 0, gTop + 6 * cam.ppm + depth);
@@ -657,7 +674,6 @@
 
   function drawDecor(state, time) {
     const right = cam.left + W / cam.ppm;
-    if (!groundVisible()) return;
     if (TH.id === 'desert') desertDecor(time);
     else if (TH.id === 'mountains') mountainDecor(time);
     else if (TH.id === 'ocean') oceanDecor(time);
@@ -904,37 +920,23 @@
   };
 
   SPECIAL.jet = (pk, time) => {
-    const x0 = sx(pk.x), x1 = sx(pk.x + pk.len);
     const yc = sy(pk.y), hh = Math.max(pk.h * cam.ppm, 12);
-    if (yc + hh < 0 || yc - hh > H) return;
-    const g = ctx.createLinearGradient(0, yc - hh, 0, yc + hh);
-    g.addColorStop(0, 'rgba(200,235,255,0)');
-    g.addColorStop(0.5, 'rgba(200,235,255,0.35)');
-    g.addColorStop(1, 'rgba(200,235,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x0, yc - hh, x1 - x0, hh * 2);
-    // traits de vent qui défilent vers la droite
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
+    if (yc + hh * 2 < 0 || yc - hh * 2 > H) return;
+    softBand(pk, '205,236,255', 0.32, time);
+    // traits de vent qui glissent vers la droite, estompés aux extrémités
+    ctx.lineWidth = 2; ctx.lineCap = 'round';
     const spacing = 9;
     for (let row = -2; row <= 2; row++) {
-      const yy = yc + row * hh * 0.35;
-      const off = ((time * 25 + row * 3.7) % spacing + spacing) % spacing;
+      const off = ((time * 12 + row * 3.7) % spacing + spacing) % spacing;
       for (let m = off; m < pk.len; m += spacing) {
         const a = sx(pk.x + m), b = sx(pk.x + Math.min(pk.len, m + 3.5));
         if (b < 0 || a > W) continue;
-        ctx.moveTo(a, yy); ctx.lineTo(b, yy);
+        const e = fade(m / pk.len, 0.2) * (1 - Math.abs(row) * 0.25);
+        const yy = yc + row * hh * 0.32 + Math.sin(time + m * 0.2) * 2;
+        ctx.strokeStyle = `rgba(255,255,255,${0.7 * e})`;
+        ctx.beginPath(); ctx.moveTo(a, yy); ctx.lineTo(b, yy); ctx.stroke();
       }
     }
-    ctx.stroke();
-    // flèches aux extrémités
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    ctx.font = `bold ${Math.max(12, Math.min(20, hh * 0.5))}px Atkinson, system-ui, sans-serif`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    if (x0 > -40 && x0 < W) ctx.fillText('»»', x0 + 4, yc);
   };
 
   // ---------------------------------------------------------------- Thèmes des cartes
@@ -1325,42 +1327,25 @@
 
   // ---- Pièges
   SPECIAL.sand = (pk, time) => {
-    const x0 = sx(pk.x), x1 = sx(pk.x + pk.len), yc = sy(pk.y), hh = Math.max(pk.h * cam.ppm, 14);
-    if (yc + hh < 0 || yc - hh > H) return;
+    const yc = sy(pk.y), hh = Math.max(pk.h * cam.ppm, 14);
+    if (yc + hh * 2 < 0 || yc - hh * 2 > H) return;
     const bliz = pk.skin === 'blizzard';
-    const g = ctx.createLinearGradient(0, yc - hh, 0, yc + hh);
-    const c = bliz ? '235,244,255' : '214,170,100';
-    g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.5, `rgba(${c},${bliz ? 0.7 : 0.55})`); g.addColorStop(1, `rgba(${c},0)`);
-    ctx.fillStyle = g;
-    ctx.fillRect(x0, yc - hh, x1 - x0, hh * 2);
-    ctx.fillStyle = bliz ? 'rgba(255,255,255,0.95)' : 'rgba(150,105,50,0.7)';
+    softBand(pk, bliz ? '240,247,255' : '214,172,104', bliz ? 0.6 : 0.5, time);
+    // grains de sable / flocons qui tourbillonnent, plus rares sur les bords
     for (let i = 0; i < pk.len * 1.2; i++) {
-      const u = ((hash(i * 3.1) * pk.len - time * 14) % pk.len + pk.len) % pk.len;
-      const v = Math.sin(time * 3 + i) * 0.8 * hh * (hash(i * 7.7) - 0.5) * 2;
+      const u = ((hash(i * 3.1) * pk.len - time * 9) % pk.len + pk.len) % pk.len;
+      const e = fade(u / pk.len, 0.2);
+      if (e <= 0) continue;
+      const v = Math.sin(time * 2 + i) * 0.8 * hh * (hash(i * 7.7) - 0.5) * 2 * (0.6 + 0.4 * e);
+      ctx.fillStyle = bliz ? `rgba(255,255,255,${0.95 * e})` : `rgba(150,105,50,${0.7 * e})`;
       ctx.beginPath(); ctx.arc(sx(pk.x + u), yc + v, 1.2 + hash(i) * 1.5, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = 'rgba(120,80,30,0.8)';
-    ctx.font = `bold ${Math.max(12, Math.min(18, hh * 0.5))}px Atkinson, system-ui, sans-serif`;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    if (x0 > -40 && x0 < W) ctx.fillText(bliz ? '❄️' : '🌪️', x0 + 4, yc);
   };
   SPECIAL.down = (pk, time) => {
-    const x0 = sx(pk.x - pk.w / 2), x1 = sx(pk.x + pk.w / 2), y0 = sy(pk.y + pk.h), y1 = sy(pk.y - pk.h);
+    const x0 = sx(pk.x - pk.w), x1 = sx(pk.x + pk.w), y0 = sy(pk.y + pk.h), y1 = sy(pk.y - pk.h);
     if (x1 < 0 || x0 > W || y1 < 0 || y0 > H) return;
-    const g = ctx.createLinearGradient(x0, 0, x1, 0);
-    g.addColorStop(0, 'rgba(90,120,190,0)'); g.addColorStop(0.5, 'rgba(90,120,190,0.3)'); g.addColorStop(1, 'rgba(90,120,190,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-    ctx.strokeStyle = 'rgba(220,230,255,0.75)';
-    ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const step = Math.max(26, 6 * cam.ppm);
-    const off = (time * 60) % step;
-    ctx.beginPath();
-    for (let y = y0 + off; y < y1; y += step) for (const fx of [0.3, 0.7]) {
-      const cx = x0 + (x1 - x0) * fx;
-      ctx.moveTo(cx - 6, y - 6); ctx.lineTo(cx, y); ctx.lineTo(cx + 6, y - 6);
-    }
-    ctx.stroke();
+    softColumn(pk, '110,140,200', 0.26, time);
+    columnArrows(pk, 1, '225,234,255', time);
   };
   SPECIAL.gull = (pk, x, y, time) => {
     const S = Math.max(1.2 * cam.ppm, 17);
@@ -1680,39 +1665,88 @@
 
   // ---- Colonnes d'air montant (thermiques, bouches d'aération) et rafales dans le dos
   SPECIAL.up = (pk, time) => {
-    const x0 = sx(pk.x - pk.w / 2), x1 = sx(pk.x + pk.w / 2), y0 = sy(pk.y + pk.h), y1 = sy(pk.y - pk.h);
+    const x0 = sx(pk.x - pk.w), x1 = sx(pk.x + pk.w), y0 = sy(pk.y + pk.h), y1 = sy(pk.y - pk.h);
     if (x1 < 0 || x0 > W || y1 < 0 || y0 > H) return;
     const hot = pk.skin === 'thermal';
-    const g = ctx.createLinearGradient(x0, 0, x1, 0);
-    const c = hot ? '255,140,60' : '225,230,240';
-    g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.5, `rgba(${c},${hot ? 0.28 : 0.4})`); g.addColorStop(1, `rgba(${c},0)`);
-    ctx.fillStyle = g;
-    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-    ctx.strokeStyle = hot ? 'rgba(255,220,150,0.85)' : 'rgba(255,255,255,0.9)';
-    ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const step = Math.max(26, 6 * cam.ppm), off = (time * 60) % step;
-    ctx.beginPath();
-    for (let y = y1 - off; y > y0; y -= step) for (const fx of [0.3, 0.7]) {
-      const cx = x0 + (x1 - x0) * fx + Math.sin(time * 3 + y * 0.05) * 3;
-      ctx.moveTo(cx - 6, y + 6); ctx.lineTo(cx, y); ctx.lineTo(cx + 6, y + 6);
-    }
-    ctx.stroke();
+    softColumn(pk, hot ? '255,150,70' : '232,236,244', hot ? 0.24 : 0.38, time);
+    columnArrows(pk, -1, hot ? '255,226,160' : '255,255,255', time);
   };
   SPECIAL.gust = (pk, time) => {
-    const x0 = sx(pk.x), x1 = sx(pk.x + pk.len), yc = sy(pk.y), hh = Math.max(pk.h * cam.ppm, 12);
-    if (yc + hh < 0 || yc - hh > H) return;
-    const g = ctx.createLinearGradient(0, yc - hh, 0, yc + hh);
-    g.addColorStop(0, 'rgba(255,240,210,0)'); g.addColorStop(0.5, 'rgba(255,240,210,0.35)'); g.addColorStop(1, 'rgba(255,240,210,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x0, yc - hh, x1 - x0, hh * 2);
-    ctx.fillStyle = '#d98d3a';
+    const yc = sy(pk.y), hh = Math.max(pk.h * cam.ppm, 12);
+    if (yc + hh * 2 < 0 || yc - hh * 2 > H) return;
+    softBand(pk, '255,236,205', 0.32, time);
     for (let i = 0; i < pk.len / 4; i++) {
-      const u = ((hash(i * 2.3) * pk.len + time * 22) % pk.len);
-      const v = Math.sin(time * 4 + i) * hh * 0.6 * (hash(i * 5.5) - 0.5) * 2;
-      ctx.save(); ctx.translate(sx(pk.x + u), yc + v); ctx.rotate(time * 6 + i);
+      const u = ((hash(i * 2.3) * pk.len + time * 11) % pk.len);
+      const e = fade(u / pk.len, 0.2);
+      if (e <= 0) continue;
+      const v = Math.sin(time * 2 + i) * hh * 0.6 * (hash(i * 5.5) - 0.5) * 2;
+      ctx.fillStyle = `rgba(217,141,58,${e})`;
+      ctx.save(); ctx.translate(sx(pk.x + u), yc + v); ctx.rotate(time * 3 + i);
       ctx.beginPath(); ctx.ellipse(0, 0, 4, 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
   };
+
+
+
+  // ---------------------------------------------------------------- Zones d'air : nappes diffuses
+  // Plutôt que des rectangles, une suite de nuées aux bords fondus, qui ondulent doucement.
+  function softPuff(x, y, rx, ry, rgb, a) {
+    if (a <= 0.003 || x + rx < 0 || x - rx > W || y + ry < 0 || y - ry > H) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(rx / ry, 1);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, ry);
+    g.addColorStop(0, `rgba(${rgb},${a})`);
+    g.addColorStop(0.55, `rgba(${rgb},${a * 0.55})`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, ry, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  const fade = (u, m) => Math.max(0, Math.min(1, u / m, (1 - u) / m));
+  function softBand(pk, rgb, alpha, time) {
+    const n = Math.max(4, Math.round(pk.len / 7));
+    for (let k = 0; k < n; k++) {
+      const u = (k + 0.5) / n, e = fade(u, 0.22);
+      const wx = pk.x + u * pk.len + Math.sin(time * 0.5 + k * 1.7) * 1.5;
+      const wy = pk.y + Math.sin(time * 0.7 + k * 2.3) * pk.h * 0.18 + (hash(k * 1.3 + pk.x) - 0.5) * pk.h * 0.5;
+      const rx = Math.max(12, (pk.len / n) * (1.2 + hash(k * 3.1 + pk.x) * 0.6) * cam.ppm);
+      const ry = Math.max(10, pk.h * (0.8 + hash(k * 5.3 + pk.x) * 0.5) * cam.ppm);
+      softPuff(sx(wx), sy(wy), rx, ry, rgb, alpha * e);
+    }
+  }
+  function softColumn(pk, rgb, alpha, time) {
+    const n = Math.max(4, Math.round(pk.h / 3.5));
+    for (let k = 0; k < n; k++) {
+      const v = (k + 0.5) / n, e = fade(v, 0.25);
+      const wy = pk.y - pk.h + v * 2 * pk.h;
+      const wx = pk.x + Math.sin(time * 0.6 + k * 1.9) * pk.w * 0.1;
+      const rx = Math.max(10, pk.w * 0.55 * (0.9 + hash(k * 2.7 + pk.x) * 0.4) * cam.ppm);
+      const ry = Math.max(10, (2 * pk.h / n) * 1.3 * cam.ppm);
+      softPuff(sx(wx), sy(wy), rx, ry, rgb, alpha * e);
+    }
+  }
+  // flèches d'une colonne : elles dérivent lentement et s'estompent aux extrémités
+  function columnArrows(pk, dir, color, time) {
+    const y0 = sy(pk.y + pk.h), y1 = sy(pk.y - pk.h), span = y1 - y0;
+    if (span <= 0) return;
+    const step = Math.max(34, 7 * cam.ppm);
+    const off = ((time * 14) % step) * dir;              // ~14 px/s : un indice, pas la vitesse réelle de l'air
+    ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let y = y0 - step + ((off % step) + step) % step; y < y1 + step; y += step) {
+      const v = (y - y0) / span;
+      const a = fade(v, 0.3);
+      if (a <= 0) continue;
+      ctx.strokeStyle = `rgba(${color},${0.85 * a})`;
+      for (const fx of [-0.18, 0.18]) {
+        const cx = sx(pk.x + fx * pk.w) + Math.sin(time * 1.5 + y * 0.03) * 2;
+        ctx.beginPath();
+        if (dir > 0) { ctx.moveTo(cx - 6, y - 6); ctx.lineTo(cx, y); ctx.lineTo(cx + 6, y - 6); }
+        else { ctx.moveTo(cx - 6, y + 6); ctx.lineTo(cx, y); ctx.lineTo(cx + 6, y + 6); }
+        ctx.stroke();
+      }
+    }
+  }
 
   function drawFloaters(list) {
     ctx.textAlign = 'center';
