@@ -40,6 +40,11 @@
     const map = G.Maps.byId(d.currentMap);
     $('m-record').textContent = `${fmt((d.maps[map.id] || {}).best || 0)} m`;
     $('m-map').textContent = `${map.icon} ${map.name}`;
+    $('m2-money').textContent = `${fmt(d.money)} $`;
+    $('m2-points').textContent = points;
+    $('m2-diamonds').textContent = `${fmt(d.diamonds || 0)} 💎`;
+    $('m2-map').textContent = `${map.icon} ${map.name}`;
+    $('m2-record').textContent = `record ${fmt((d.maps[map.id] || {}).best || 0)} m`;
     // Pastille sur l'onglet compétences s'il y a quelque chose à faire
     const nSlots = Data.unlockedSlots(li.level);
     const canBuy = Data.SKILLS.some(s => { const n = (d.skills[s.id] || 0) + 1; return n <= Data.SKILL_MAX && li.level >= Data.skillLevelReq(s, n) && points >= Data.skillCost(n); });
@@ -85,12 +90,16 @@
     $('tab-upgrades').innerHTML = html;
   }
 
+  // téléphone en paysage : peu de hauteur, on resserre l'interface
+  const PHONE = () => !!(G.matchMedia && G.matchMedia('(max-height: 430px)').matches);
+  let skillsHelpOpen = false;
   function renderSkills() {
     const d = Save.data;
     const li = Data.levelInfo(d.xp);
     const points = Data.totalPoints(li.level) - Data.spentSkillPoints(d.skills);
     const nSlots = Data.unlockedSlots(li.level);
-    let html = `<p class="intro">Chaque niveau gagné te donne un point, et deux points à partir du niveau 21. Dépense tes points pour débloquer ou améliorer une compétence, puis range-la dans un emplacement pour l'emporter en vol. Les niveaux 4 et 5 d'une compétence (la maîtrise) s'ouvrent aux niveaux ${Data.MASTERY[4]} et ${Data.MASTERY[5]}. Il te reste <b>${points} point${points > 1 ? 's' : ''}</b>.</p>`;
+    const open = !PHONE() || skillsHelpOpen;
+    let html = `<details class="intro help" ${open ? 'open' : ''}><summary>Il te reste <b>${points} point${points > 1 ? 's' : ''}</b><span class="how">Comment ça marche ?</span></summary>Chaque niveau gagné te donne un point, et deux points à partir du niveau 21. Dépense tes points pour débloquer ou améliorer une compétence, puis range-la dans un emplacement pour l'emporter en vol. Les niveaux 4 et 5 d'une compétence (la maîtrise) s'ouvrent aux niveaux ${Data.MASTERY[4]} et ${Data.MASTERY[5]}.</details>`;
     html += '<div class="slots" aria-label="Emplacements de compétences">';
     for (let i = 0; i < Data.SLOT_LEVELS.length; i++) {
       if (i >= nSlots) {
@@ -134,6 +143,8 @@
     }
     html += '</ul>';
     $('tab-skills').innerHTML = html;
+    const det = $('tab-skills').querySelector('details.help');
+    if (det) det.addEventListener('toggle', () => { if (PHONE()) skillsHelpOpen = det.open; });
   }
 
   function renderOptions() {
@@ -231,7 +242,7 @@
     </div>`;
     const all = [...P.MODELS, ...P.COLORS, ...P.PATTERNS, ...P.TRAILS, ...P.DECALS, ...P.EFFECTS];
     const have = all.filter(x => P.available(x, level, owned)).length;
-    html += `<p class="paper-note">Ta collection : <b>${have} sur ${all.length}</b> apparences. Certaines se gagnent en montant de niveau (jusqu'au niveau 50), d'autres s'achètent en diamants, et celles marquées 🥇 se gagnent seulement avec la médaille d'or d'un défi.</p>`;
+    html += `<p class="paper-note collection">Ta collection : <b>${have} sur ${all.length}</b> apparences. Certaines se gagnent en montant de niveau (jusqu'au niveau 50), d'autres s'achètent en diamants, et celles marquées 🥇 se gagnent seulement avec la médaille d'or d'un défi.</p>`;
     html += '<h3 class="group-title">Modèle</h3><div class="chips">';
     html += `<button class="chip ${look.auto ? 'sel' : ''}" data-look="model:auto"><canvas class="mini" data-m="${P.autoModel(level).id}"></canvas><span>Auto</span></button>`;
     for (const m of P.MODELS) {
@@ -483,7 +494,7 @@
     if (fresh.length) {
       Save.write();
       const gems = fresh.reduce((a, c) => a + c.gems, 0);
-      toast(`${fresh.map(c => `${MEDALS[c.tier - 1]} ${c.ch.name}`).join(', ')} : +${gems} 💎`, 3500);
+      toast(`${medalList(fresh)} : +${gems} 💎`, 3500);
       Sfx.levelUp();
     }
     const dy = H.ensureDaily();
@@ -510,7 +521,7 @@
         const st = i < won ? 'won' : i === won ? 'open' : 'locked';
         return `<button class="league ${st}" ${st !== 'locked' ? `data-race="${i}"` : ''}><span class="lg-icon">${st === 'locked' ? '🔒' : L.icon}</span><span>${L.name}</span><small>${st === 'won' ? 'gagnée ✓' : st === 'open' ? `+${L.gems} 💎` : 'fermée'}</small></button>`;
       }).join('')}</div>
-      <p class="mc-foot">Les rivaux sont réglés sur ton record de cette carte (${fmt((d.maps[map.id] || {}).best || 0)} m). Change de carte en bas de la page.</p>
+      <p class="mc-foot">Les rivaux sont réglés sur ton record de cette carte (${fmt((d.maps[map.id] || {}).best || 0)} m). Change de carte avec le bouton Carte.</p>
     </section>`;
     // Duel
     html += `<section class="mode-card mc-duel">
@@ -802,8 +813,22 @@
     $('results').classList.remove('hidden');
   }
 
+  // une seule mention par défi (la plus haute médaille), au plus 3 noms
+  function medalList(list) {
+    const best = new Map();
+    for (const c of list) if (!best.has(c.ch.id) || best.get(c.ch.id).tier < c.tier) best.set(c.ch.id, c);
+    const arr = [...best.values()];
+    const shown = arr.slice(0, 3).map(c => `${MEDALS[c.tier - 1]} ${c.ch.name}`).join(', ');
+    return arr.length > 3 ? `${shown} et ${arr.length - 3} autre${arr.length > 4 ? 's' : ''}` : shown;
+  }
   function chDoneHtml(list) {
-    return `<div class="res-block ch-done"><div class="res-block-title">Défis réussis</div><ul>${list.map(c => `<li><span>${MEDALS[c.tier - 1]}</span>${c.ch.icon} ${c.ch.name} <b>+${c.gems} 💎</b>${c.rewards.length ? `<small>Nouvelle apparence : ${c.rewards.map(x => x.item.name).join(', ')}</small>` : ''}</li>`).join('')}</ul></div>`;
+    const by = new Map();
+    for (const c of list) {
+      const g = by.get(c.ch.id) || { ch: c.ch, tier: 0, gems: 0, rewards: [] };
+      g.tier = Math.max(g.tier, c.tier); g.gems += c.gems; g.rewards = g.rewards.concat(c.rewards);
+      by.set(c.ch.id, g);
+    }
+    return `<div class="res-block ch-done"><div class="res-block-title">Défis réussis</div><ul>${[...by.values()].map(c => `<li><span>${MEDALS[c.tier - 1]}</span>${c.ch.icon} ${c.ch.name} <b>+${c.gems} 💎</b>${c.rewards.length ? `<small>Nouvelle apparence : ${c.rewards.map(x => x.item.name).join(', ')}</small>` : ''}</li>`).join('')}</ul></div>`;
   }
 
   function showDuelResults(r) {
@@ -909,7 +934,7 @@
   function init(handlers) {
     H = handlers;
     document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { Sfx.click(); setTab(b.dataset.tab); }));
-    $('btn-play').addEventListener('click', () => { Sfx.unlock(); H.play(); });
+    for (const el of [$('btn-play'), ...document.querySelectorAll('.js-play')]) el.addEventListener('click', () => { Sfx.unlock(); H.play(); });
     $('btn-pause').addEventListener('pointerdown', e => { e.stopPropagation(); H.pause(); });
     $('btn-resume').addEventListener('click', () => H.resume());
     $('btn-restart').addEventListener('click', () => H.restart());
@@ -933,7 +958,7 @@
     $('tab-challenges').addEventListener('change', e => { if (e.target.dataset.name != null) saveNames(); if (e.target.dataset.player != null) savePlayer(); });
     $('btn-res-share').addEventListener('click', () => H.shareLast());
     $('dialog').addEventListener('click', e => { if (e.target.id === 'dialog') closeDialog(); });
-    $('btn-map').addEventListener('click', () => { Sfx.click(); renderMaps(); $('maps').classList.remove('hidden'); });
+    for (const el of [$('btn-map'), ...document.querySelectorAll('.js-map')]) el.addEventListener('click', () => { Sfx.click(); renderMaps(); $('maps').classList.remove('hidden'); });
     $('btn-maps-close').addEventListener('click', () => $('maps').classList.add('hidden'));
     $('maps-list').addEventListener('click', e => {
       const c = e.target.closest('[data-map]');

@@ -635,7 +635,13 @@
     if (document.hidden && S.mode === 'play' && S.plane && S.plane.state !== 'aim') pause();
     if (document.hidden) Sfx.silence();
   });
-  G.addEventListener('resize', () => { Renderer.resize(); if (S.plane) Renderer.updateCamera(S.plane, S.stats, 0, S.mode !== 'play'); });
+  const onResize = () => { Renderer.resize(); if (S.plane) Renderer.updateCamera(S.plane, S.stats, 0, S.mode !== 'play'); };
+  G.addEventListener('resize', onResize);
+  // sur mobile, la taille finale arrive parfois après l'événement : on revérifie un peu plus tard
+  for (const ev of ['orientationchange', 'fullscreenchange', 'webkitfullscreenchange']) {
+    (ev === 'orientationchange' ? G : document).addEventListener(ev, () => { onResize(); setTimeout(onResize, 250); setTimeout(onResize, 700); });
+  }
+  if (G.visualViewport) G.visualViewport.addEventListener('resize', onResize);
 
   // ---------------------------------------------------------------- Plein écran
   function toggleFullscreen() {

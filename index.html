@@ -92,6 +92,12 @@
           <div class="xp-bar"><div id="m-xp-bar"></div></div>
           <span id="m-xp-text">0 / 80 XP</span>
         </div>
+        <!-- sur téléphone : le porte-monnaie passe dans la marge -->
+        <dl class="m-purse">
+          <div><dt>Argent</dt><dd id="m2-money">0 $</dd></div>
+          <div><dt>Points</dt><dd id="m2-points">0</dd></div>
+          <div><dt>Diamants</dt><dd id="m2-diamonds">0 💎</dd></div>
+        </dl>
       </aside>
 
       <div class="page">
@@ -121,6 +127,11 @@
       <button class="tab" data-tab="plane" role="tab">Avion<span class="dot hidden" id="plane-dot"></span></button>
       <button class="tab" data-tab="challenges" role="tab">Défis et modes<span class="dot hidden" id="ch-dot"></span></button>
       <button class="tab" data-tab="options" role="tab">Options</button>
+      <!-- sur téléphone : carte et bouton Lancer sous les intercalaires -->
+      <div class="side-foot">
+        <button class="side-map js-map"><span class="map-tag-label">Carte</span><span id="m2-map">🌾 Prairie</span><small id="m2-record">record 0 m</small></button>
+        <button class="launch side-launch js-play">Lancer</button>
+      </div>
     </nav>
   </div>
 

@@ -31,9 +31,14 @@
     resize();
   }
 
+  // taille réelle de la fenêtre (après rotation ou passage en plein écran, innerWidth peut être en retard)
+  function viewSize() {
+    const de = document.documentElement;
+    return [Math.round(de.clientWidth || G.innerWidth), Math.round(de.clientHeight || G.innerHeight)];
+  }
   function resize() {
     dpr = Math.min(G.devicePixelRatio || 1, 2);
-    W = G.innerWidth; H = G.innerHeight;
+    [W, H] = viewSize();
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     canvas.style.width = W + 'px';
@@ -2130,6 +2135,9 @@
   // ---------------------------------------------------------------- Image complète
   function draw(st, dt) {
     const p = st.plane;
+    // le téléphone a tourné / la page est passée en plein écran sans prévenir : on se recale
+    const [vw, vh] = viewSize();
+    if (vw !== W || vh !== H || Math.min(G.devicePixelRatio || 1, 2) !== dpr) { resize(); updateCamera(p, st.stats, 0, true); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     TH = THEMES[(st.map && st.map.id) || 'prairie'] || THEMES.prairie;
     G.__time = st.time;
