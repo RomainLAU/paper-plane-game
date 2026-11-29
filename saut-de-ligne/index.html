@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1d3487">
+  <meta name="description" content="Un carré de papier saute en rythme à travers les pages d'un cahier.">
+  <title>Saut de ligne</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='6' fill='%23ffe95c' stroke='%231d3487' stroke-width='5'/%3E%3Crect x='22' y='22' width='6' height='12' rx='3' fill='%231d3487'/%3E%3Crect x='36' y='22' width='6' height='12' rx='3' fill='%231d3487'/%3E%3C/svg%3E">
+  <style>
+    @font-face { font-family: 'Ecriture'; src: url('../fonts/playwrite-fr-moderne.woff2') format('woff2'); font-weight: 100 400; font-display: swap; }
+    @font-face { font-family: 'Atkinson'; src: url('../fonts/atkinson-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Atkinson'; src: url('../fonts/atkinson-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+    :root {
+      --papier: #fbfcff; --ligne: #b4c4ec; --ligne-fine: #e1e8f8; --marge: #e2545e;
+      --encre: #1d3487; --crayon: #5a6075; --fluo: #ffe95c; --encre-pale: #dfe5f7;
+      --f-ui: 'Atkinson', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --f-main: 'Ecriture', 'Atkinson', cursive;
+      --seyes:
+        repeating-linear-gradient(0deg, var(--ligne) 0 1px, transparent 1px 32px),
+        repeating-linear-gradient(0deg, var(--ligne-fine) 0 1px, transparent 1px 8px),
+        repeating-linear-gradient(90deg, var(--ligne) 0 1px, transparent 1px 32px);
+      --ombre: 0 1px 0 rgba(29, 52, 135, .08), 0 4px 10px -2px rgba(29, 52, 135, .22);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--papier); color: var(--encre);
+      font: 15px/1.4 var(--f-ui); font-variant-numeric: tabular-nums;
+      touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none;
+    }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .hidden { display: none !important; }
+    button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+    h1, h2, p { margin: 0; }
+    :focus-visible { outline: 3px solid var(--fluo); outline-offset: 2px; box-shadow: 0 0 0 5px var(--encre); border-radius: 4px; }
+    kbd { font: 700 11px/1 var(--f-ui); padding: 3px 5px 2px; border-radius: 4px; border: 1.5px solid currentColor; border-bottom-width: 3px; opacity: .7; margin-left: 6px; }
+    body:not(.desktop) kbd { display: none; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 44px; padding: 8px 18px; border-radius: 8px;
+      border: 2px solid var(--encre); border-bottom-width: 4px; background: var(--papier);
+      font-weight: 700; font-size: 16px;
+    }
+    .btn:active { transform: translateY(2px); border-bottom-width: 2px; margin-bottom: 2px; }
+    .btn-ink { background: var(--encre); color: var(--papier); }
+
+    /* ---------- menu : une page du cahier ---------- */
+    #menu {
+      position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; touch-action: pan-y;
+      background-color: var(--papier); background-image: var(--seyes); background-attachment: local;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 24px max(72px, calc(env(safe-area-inset-left) + 56px));
+    }
+    #menu::before { content: ''; position: fixed; top: 0; bottom: 0; left: max(52px, calc(env(safe-area-inset-left) + 40px)); width: 2px; background: var(--marge); opacity: .8; }
+    .head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+    .title { font: 300 44px/1.25 var(--f-main); }
+    .title span { background: linear-gradient(transparent 55%, var(--fluo) 55% 90%, transparent 90%); padding: 0 6px; }
+    .sub { color: var(--crayon); }
+    .back { margin-left: auto; color: var(--crayon); text-decoration: underline; text-underline-offset: 4px; font-size: 14px; }
+
+    .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; max-width: 1100px; }
+    .card {
+      position: relative; background: var(--papier); border-radius: 4px; padding: 14px 14px 12px;
+      box-shadow: var(--ombre); border-top: 6px solid var(--ink, var(--encre)); color: var(--ink, var(--encre));
+      transform: rotate(var(--tilt, 0deg));
+    }
+    .card::after { content: ''; position: absolute; top: -14px; left: 50%; width: 70px; height: 20px; margin-left: -35px; background: rgba(255, 233, 92, .55); transform: rotate(-3deg); }
+    .card h2 { font: 300 24px/1.3 var(--f-main); margin-bottom: 2px; }
+    .diff { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--crayon); margin-bottom: 10px; }
+    .diff b { display: inline-flex; gap: 2px; }
+    .diff b i { width: 10px; height: 10px; border: 2px solid currentColor; border-radius: 2px; display: inline-block; color: var(--ink); }
+    .diff b i.on { background: currentColor; }
+    .bar { position: relative; height: 18px; border: 2px solid currentColor; border-radius: 3px; margin: 4px 0 2px; background: var(--papier); overflow: hidden; }
+    .bar > div { position: absolute; inset: 0 auto 0 0; background: var(--fluo); }
+    .bar.practice > div { background: #bfe8c9; }
+    .bar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--encre); }
+    .row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--crayon); margin-top: 6px; }
+    .stars { font-size: 18px; letter-spacing: 2px; color: #d9a400; }
+    .stars .no { color: #c9cfe0; }
+    .card .acts { display: flex; gap: 8px; margin-top: 12px; }
+    .card .acts .btn { flex: 1; min-height: 42px; padding: 6px 8px; }
+    .card .acts .btn-ink { background: var(--ink); border-color: var(--ink); }
+    .card .acts .btn:not(.btn-ink) { border-color: var(--ink); color: var(--ink); }
+
+    .opts { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; margin-top: 24px; max-width: 1100px; }
+    .opts h3 { font: 700 13px var(--f-ui); color: var(--crayon); margin: 0 10px 0 0; text-transform: uppercase; letter-spacing: .06em; }
+    .swatches { display: flex; gap: 8px; align-items: center; }
+    .sw { width: 36px; height: 36px; border-radius: 6px; border: 3px solid var(--encre); background: var(--c); }
+    .sw[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--papier), 0 0 0 6px var(--encre); }
+    .help { color: var(--crayon); font-size: 14px; max-width: 1100px; margin-top: 18px; }
+    .help b { color: var(--encre); }
+
+    /* ---------- en jeu ---------- */
+    #hud { position: fixed; inset: 0; pointer-events: none; }
+    #hud button { pointer-events: auto; }
+    .hud-btn {
+      position: absolute; display: flex; align-items: center; justify-content: center;
+      width: 48px; height: 48px; border-radius: 10px; background: rgba(251, 252, 255, .85);
+      border: 2px solid var(--encre); border-bottom-width: 4px; font-weight: 700; font-size: 20px;
+    }
+    #btn-pause { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); }
+    #btn-pause::before, #btn-pause::after { content: ''; width: 5px; height: 18px; background: var(--encre); border-radius: 2px; margin: 0 3px; }
+    #practice-btns { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); display: flex; gap: 10px; }
+    #practice-btns .hud-btn { position: static; width: auto; padding: 0 14px; font-size: 15px; gap: 6px; color: #1f7a4a; border-color: #1f7a4a; }
+
+    .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(29, 52, 135, .25); }
+    .sheet {
+      position: relative; width: min(420px, 100%); max-height: 100%; overflow: auto; padding: 22px 22px 20px 48px;
+      background-color: var(--papier); background-image: var(--seyes); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); border-radius: 3px;
+      animation: drop .3s cubic-bezier(.2, .9, .3, 1.2);
+    }
+    .sheet::before { content: ''; position: absolute; top: 0; bottom: 0; left: 32px; width: 2px; background: var(--marge); }
+    .sheet::after { content: ''; position: absolute; top: -10px; left: 50%; width: 90px; height: 22px; margin-left: -45px; background: rgba(255, 233, 92, .6); transform: rotate(2deg); }
+    .sheet h2 { font: 300 30px/1.3 var(--f-main); margin-bottom: 10px; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .ledger { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 6px 0 16px; font-size: 16px; }
+    .ledger dt { color: var(--crayon); }
+    .ledger dd { margin: 0; font-weight: 700; text-align: right; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .actions .btn { flex: 1 1 auto; }
+    #win h2 { padding-right: 96px; }
+    .grade { position: absolute; top: 14px; right: 18px; font: 400 34px/1 var(--f-main); color: var(--marge); transform: rotate(-8deg); }
+    @keyframes drop { from { transform: translateY(-30px) rotate(-2deg); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+    @media (max-height: 500px) { .title { font-size: 32px; } #menu { padding-top: 10px; } }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <button id="btn-pause" class="hud-btn" aria-label="Pause"></button>
+    <div id="practice-btns" class="hidden">
+      <button class="hud-btn" id="btn-flag-add" aria-label="Poser un drapeau">⚑ + <kbd>C</kbd></button>
+      <button class="hud-btn" id="btn-flag-del" aria-label="Retirer le dernier drapeau">⚑ − <kbd>X</kbd></button>
+    </div>
+  </div>
+
+  <div id="menu">
+    <div class="head">
+      <h1 class="title"><span>Saut de ligne</span></h1>
+      <p class="sub">Un carré de papier saute en rythme d'une page à l'autre.</p>
+      <a class="back" href="../">← Aéro Papier</a>
+    </div>
+    <div class="levels" id="levels"></div>
+    <div class="opts">
+      <div class="swatches" id="swatches"><h3>Ton carré</h3></div>
+      <div class="swatches"><h3>Son</h3><button class="btn" id="btn-mute">Activé <kbd>M</kbd></button></div>
+    </div>
+    <p class="help">
+      <b>Sauter</b> : toucher l'écran, clic, <kbd>Espace</kbd> ou <kbd>↑</kbd> — maintenir pour enchaîner les sauts.
+      En <b>avion</b>, maintenir pour monter. Les <b>anneaux</b> s'activent en appuyant dedans, les <b>tremplins</b> tout seuls.
+      Les portails changent la gravité, le mode ou la vitesse.
+      En <b>entraînement</b>, des drapeaux se posent tout seuls (<kbd>C</kbd> pour en poser un, <kbd>X</kbd> pour retirer le dernier).
+      <kbd>Échap</kbd> pause, <kbd>R</kbd> recommencer.
+    </p>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="sheet" role="dialog" aria-labelledby="pause-title">
+      <h2 id="pause-title">Pause</h2>
+      <div class="stack">
+        <button class="btn btn-ink" id="btn-resume">Reprendre <kbd>Échap</kbd></button>
+        <button class="btn" id="btn-restart">Recommencer <kbd>R</kbd></button>
+        <button class="btn" id="btn-practice">Passer en entraînement <kbd>E</kbd></button>
+        <button class="btn" id="btn-quit">Retour aux niveaux <kbd>Q</kbd></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="win" class="overlay hidden">
+    <div class="sheet" role="dialog" aria-labelledby="win-title">
+      <div class="grade" id="win-grade">20/20</div>
+      <h2 id="win-title">Niveau terminé !</h2>
+      <dl class="ledger" id="win-ledger"></dl>
+      <div class="actions">
+        <button class="btn" id="btn-win-menu">Niveaux <kbd>Échap</kbd></button>
+        <button class="btn" id="btn-win-again">Rejouer <kbd>R</kbd></button>
+        <button class="btn btn-ink" id="btn-win-next">Niveau suivant <kbd>Entrée</kbd></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
