@@ -12,6 +12,7 @@
 
   const S = {
     mode: 'menu',     // menu | play | results
+    run: { kind: 'free' }, // mode de jeu : free | race | daily | friend | duel
     paused: false,
     stats: null, plane: null, world: null,
     trail: [], particles: [], floaters: [],
@@ -26,46 +27,123 @@
   };
 
   // ---------------------------------------------------------------- Mise en place d'un vol
+  function newRunStats() {
+    return { maxAlt: 0, maxKmh: 0, airTime: 0, curAir: 0, skim: 0, boostTime: 0, skillUses: 0, bounces: 0, got: {} };
+  }
+
   function setupScene() {
-    const d = Save.data;
-    S.map = G.Maps.byId(d.currentMap);
-    if (!G.Maps.isUnlocked(d, S.map.id)) S.map = G.Maps.MAPS[0];
+    const d = Save.data, M = G.Modes;
+    const run = S.run || (S.run = { kind: 'free' });
+    S.map = G.Maps.byId(run.map || d.currentMap);
+    if (run.kind === 'free' && !G.Maps.isUnlocked(d, S.map.id)) S.map = G.Maps.MAPS[0];
     Physics.setTerrain(S.map.terrain);
     S.stats = G.Maps.apply(Data.computeStats(d), S.map);
+    S.mod = run.mod ? M.MODIFIERS.find(m => m.id === run.mod) : null;
+    if (S.mod) S.mod.apply(S.stats);
     refreshLook();
     S.plane = Physics.newPlane(S.stats);
-    S.world = Physics.newWorld(S.stats);
+    S.seed = run.seed != null ? run.seed >>> 0 : Math.floor(Math.random() * 1e9);
+    S.world = Physics.newWorld(S.stats, S.seed);
+    S.recTrace = M.newTrace();
+    S.rs = newRunStats();
+    // Course : les rivaux se préparent pendant que tu vises
+    if (run.kind === 'race' && !run.rivals && !run.job) {
+      run.looks = M.rivalLooks(run.seed);
+      run.job = M.rivalsJob(S.stats, run.targets, run.seed);
+    }
+    S.ghosts = buildGhosts(run);
     S.trail = []; S.particles = []; S.floaters = [];
     S.trailFx = G.Trails.newState();
     S.aim.active = false; S.aim.preview = [];
     S.endTimer = 0; S.banked = false; S.acc = 0;
     S.drawAngle = null;
     const mr = d.maps[S.map.id] || { best: 0, last: 0 };
-    S.record = mr.best;
-    S.lastDistance = mr.last;
+    S.record = run.kind === 'daily' ? ((d.daily && d.daily.best) || 0) : mr.best;
+    S.lastDistance = run.kind === 'free' ? mr.last : 0;
+    S.flags = runFlags(run);
     S.glidePointers.clear();
     S.boostHeld = false;
     Renderer.updateCamera(S.plane, S.stats, 0, true);
+  }
+
+  // Fantômes : ton record, ton ami, ton adversaire de duel ou les rivaux de la course
+  function buildGhosts(run) {
+    const d = Save.data, M = G.Modes, out = [];
+    const mk = (trace, name, ink, look, final) => ({ trace, name, ink, look: look || S.look, final: final || trace.dist });
+    try {
+      if (run.kind === 'free' && d.settings.ghost !== false) {
+        const g = d.ghosts[S.map.id];
+        if (g && g.code) out.push(mk(M.decodeTrace(g.code), 'Ton record', '#1d3487', null, g.dist));
+      } else if (run.kind === 'friend' && run.friend.trace) {
+        out.push(mk(run.friend.trace, run.friend.name, '#e2545e', null, run.friend.dist));
+      } else if (run.kind === 'duel') {
+        const du = run.duel, other = 1 - du.turn;
+        const tr = du.traces[other][du.round] || du.traces[other][du.round - 1];
+        if (tr) out.push(mk(tr, du.names[other], other ? '#3d8ff0' : '#e2545e'));
+      } else if (run.kind === 'race' && run.rivals) {
+        for (const rv of run.rivals) out.push(mk(rv.trace, rv.name, rv.ink, rv.look));
+      }
+    } catch (e) { /* fantôme illisible : on vole sans */ }
+    return out;
+  }
+
+  function runFlags(run) {
+    const d = Save.data;
+    if (run.kind === 'daily' && d.daily) {
+      return d.daily.targets.map((t, i) => ({ x: t, color: ['#c98a4b', '#9aa3b5', '#e0a92a'][i], label: ['Bronze', 'Argent', 'Or'][i] }));
+    }
+    if (run.kind === 'friend') return [{ x: run.friend.dist, color: '#e2545e', label: run.friend.name }];
+    return [];
+  }
+
+  // les rivaux sont prêts : on fige leur vol
+  function finishRivals(all) {
+    const run = S.run;
+    if (!run.job) return;
+    if (all) { let n = 0; while (!run.job.run(20000) && n++ < 200); }
+    if (!run.job.done) return;
+    run.rivals = run.job.rivals.map((R, i) => ({ trace: R.best.trace, name: run.looks[i].name, ink: run.looks[i].ink, look: run.looks[i].look }));
+    run.job = null;
+    S.ghosts = buildGhosts(run);
   }
 
   function refreshLook() {
     S.look = G.Planes.resolve(Save.data.plane, Data.levelInfo(Save.data.xp).level);
   }
 
-  function play() {
+  function play(run) {
+    if (run) S.run = run;
     maybeFullscreen();
     setupScene();
     S.mode = 'play';
     S.paused = false;
     UI.hideMenu(); UI.hideResults(); UI.hidePause();
     UI.buildHudSkills(S.stats);
+    const intro = modeIntro();
+    if (intro) { UI.hint(intro, 4000); return; }
     UI.hint(DESKTOP
       ? 'Vise avec les flèches haut et bas, puis maintiens Espace pour doser la puissance. Relâche pour lancer.<small>Tu peux aussi glisser vers l\'arrière avec la souris.</small>'
       : "Glisse vers l'arrière, puis relâche pour lancer.");
   }
 
+  function modeIntro() {
+    const run = S.run;
+    if (run.kind === 'race') return `Course ${G.Modes.LEAGUES[run.league].name} : vole plus loin que tes 3 rivaux !`;
+    if (run.kind === 'daily') return `Défi du jour : ${S.mod.icon} ${S.mod.name}. ${S.mod.desc}`;
+    if (run.kind === 'friend') return `Défi de ${run.friend.name} : bats ${UI.fmt(run.friend.dist)} m sur cette carte !`;
+    if (run.kind === 'duel') return `Manche ${run.duel.round + 1} sur 3 : à toi, <b>${run.duel.names[run.duel.turn]}</b> !`;
+    return null;
+  }
+  // relancer dans le même mode (bouton Relancer / Entrée)
+  function again() {
+    const run = S.run;
+    if (run.kind === 'duel' && run.duel.done) { play(newDuel(run.duel.names)); return; }
+    play();
+  }
+
   function toHangar() {
     if (S.updatePending) { location.reload(); return; }
+    S.run = { kind: 'free' };
     S.mode = 'menu';
     S.paused = false;
     UI.hideResults(); UI.hidePause(); UI.hint(null);
@@ -83,45 +161,134 @@
   function bank() {
     if (S.banked) return null;
     S.banked = true;
-    const p = S.plane, d = Save.data;
+    const p = S.plane, d = Save.data, run = S.run, M = G.Modes;
     if (p.state === 'aim') return null;
     const dist = Math.floor(p.maxX);
+    M.record(S.recTrace, p, 0, false);
+    if (run.kind === 'duel') return duelBank(dist);
     const money = liveMoney();
     const xp = Math.round((dist * 0.5 + p.pickups * 3) * S.stats.xpMult);
     const before = Data.levelInfo(d.xp).level;
+    const C = G.Challenges.counters(d);
     d.money += money;
     d.xp += xp;
     d.runs += 1;
     d.totalDistance += dist;
     d.lastDistance = dist;
-    d.record = Math.max(d.record, dist);
-    const mr = d.maps[S.map.id] || (d.maps[S.map.id] = { unlocked: true, best: 0, last: 0 });
-    const newRecord = dist > mr.best;
-    if (newRecord) mr.best = dist;
-    mr.last = dist;
-    // Déblocage de la carte suivante
-    let newMap = null;
-    const idx = G.Maps.indexOf(S.map.id);
-    const next = G.Maps.MAPS[idx + 1];
-    if (next && S.map.unlockNext && dist >= S.map.unlockNext && !G.Maps.isUnlocked(d, next.id)) {
-      d.maps[next.id] = Object.assign(d.maps[next.id] || { best: 0, last: 0 }, { unlocked: true });
-      newMap = next;
+    // Les vols « officiels » comptent pour les records (pas le défi du jour, qui change les règles)
+    const official = run.kind !== 'daily' && G.Maps.isUnlocked(d, S.map.id);
+    const mr = d.maps[S.map.id] || (official ? (d.maps[S.map.id] = { unlocked: true, best: 0, last: 0 }) : { best: 0, last: 0 });
+    let newRecord = false, newMap = null, diamonds = p.diamonds;
+    if (official) {
+      d.record = Math.max(d.record, dist);
+      newRecord = dist > mr.best;
+      if (newRecord) {
+        mr.best = dist;
+        d.ghosts[S.map.id] = { dist, seed: S.seed, code: M.encodeTrace(S.recTrace) };
+      }
+      mr.last = dist;
+      // Déblocage de la carte suivante
+      const idx = G.Maps.indexOf(S.map.id);
+      const next = G.Maps.MAPS[idx + 1];
+      if (next && S.map.unlockNext && dist >= S.map.unlockNext && !G.Maps.isUnlocked(d, next.id)) {
+        d.maps[next.id] = Object.assign(d.maps[next.id] || { best: 0, last: 0 }, { unlocked: true });
+        newMap = next;
+      }
+      // Diamants : + 3 à l'ouverture d'une carte, + 1 par palier de 500 m de record sur la carte
+      if (newMap) diamonds += 3;
+      const step = Math.floor(mr.best / 500);
+      if (step > (mr.milestone || 0)) { diamonds += step - (mr.milestone || 0); mr.milestone = step; }
     }
-    // Diamants : ceux attrapés, + 3 à l'ouverture d'une carte, + 1 par palier de 500 m de record sur la carte
-    let diamonds = p.diamonds;
-    if (newMap) diamonds += 3;
-    const step = Math.floor(mr.best / 500);
-    if (step > (mr.milestone || 0)) { diamonds += step - (mr.milestone || 0); mr.milestone = step; }
     d.diamonds = (d.diamonds || 0) + diamonds;
+    // Résultat propre au mode
+    const extra = {};
+    if (run.kind === 'free' && S.ghosts.length && S.ghosts[0].final > 0 && dist > S.ghosts[0].final) { C.ghostWins++; extra.ghostBeat = S.ghosts[0].final; }
+    if (run.kind === 'race') { extra.race = raceResult(dist); diamonds += extra.race.gems; }
+    if (run.kind === 'daily') { extra.daily = dailyResult(dist); diamonds += extra.daily.gems; }
+    if (run.kind === 'friend') extra.friend = friendResult(dist);
+    // Défis
+    const runInfo = Object.assign({ dist, crashed: p.crumple >= 1, map: S.map.id }, S.rs);
+    runInfo.airTime = Math.max(S.rs.airTime, S.rs.curAir);
+    const chDone = G.Challenges.update(d, runInfo);
+    for (const c of chDone) diamonds += c.gems;
     const after = Data.levelInfo(d.xp).level;
     Save.write();
     return {
-      dist, money, xp, newRecord, pickups: p.pickups,
+      kind: run.kind, dist, money, xp, newRecord, pickups: p.pickups,
       level: after, levelsGained: after - before,
       newSlots: Data.unlockedSlots(after) - Data.unlockedSlots(before),
       cosmetics: G.Planes.unlocksBetween(before, after),
       newMap, map: S.map, diamonds, crashed: p.crumple >= 1, burnt: p.burnt,
+      extra, chDone, canShare: official && dist >= 30,
     };
+  }
+
+  function raceResult(dist) {
+    const d = Save.data, run = S.run, L = G.Modes.LEAGUES[run.league];
+    const board = [{ name: 'Toi', dist, me: true, ink: '#1d3487' }]
+      .concat(run.rivals.map(r => ({ name: r.name, dist: r.trace.dist, ink: r.ink })))
+      .sort((a, b) => b.dist - a.dist);
+    const place = board.findIndex(x => x.me) + 1;
+    let gems = 0, firstWin = false;
+    if (place === 1) {
+      G.Challenges.counters(d).raceWins++;
+      if (run.league + 1 > (d.race[S.map.id] || 0)) { d.race[S.map.id] = run.league + 1; gems = L.gems; firstWin = true; d.diamonds += gems; }
+    }
+    return { board, place, league: L, gems, firstWin, next: firstWin ? G.Modes.LEAGUES[run.league + 1] : null };
+  }
+
+  function dailyResult(dist) {
+    const d = Save.data, dy = d.daily, C = G.Challenges.counters(d), M = G.Modes;
+    dy.best = Math.max(dy.best || 0, dist);
+    const before = dy.claimed || 0;
+    let gems = 0;
+    while (dy.claimed < 3 && dy.best >= dy.targets[dy.claimed]) { gems += M.DAILY_GEMS[dy.claimed]; dy.claimed++; }
+    d.diamonds += gems;
+    if (before === 0 && dy.claimed > 0) {
+      const y = new Date(); y.setDate(y.getDate() - 1);
+      C.streak = C.lastDaily === M.todayStr(y) ? C.streak + 1 : 1;
+      C.lastDaily = dy.date;
+      C.bestStreak = Math.max(C.bestStreak, C.streak);
+      C.dailyDone++;
+    }
+    return { targets: dy.targets, claimed: dy.claimed, gained: dy.claimed - before, gems, best: dy.best, streak: C.streak };
+  }
+
+  function friendResult(dist) {
+    const d = Save.data, f = S.run.friend, C = G.Challenges.counters(d);
+    const won = dist > f.dist;
+    if (won) {
+      const key = `${f.map}:${f.seed}:${f.dist}`;
+      C.beaten = C.beaten || [];
+      if (!C.beaten.includes(key)) { C.beaten.push(key); if (C.beaten.length > 60) C.beaten.shift(); C.friendWins++; }
+    }
+    return { won, name: f.name, theirs: f.dist, gap: Math.abs(dist - f.dist) };
+  }
+
+  // ---------------------------------------------------------------- Duel à deux (même appareil)
+  function newDuel(names) {
+    return { kind: 'duel', map: Save.data.currentMap, seed: Math.floor(Math.random() * 1e9),
+      duel: { names: names.slice(), round: 0, turn: 0, scores: [[], []], traces: [[], []], done: false, baseSeed: 0 } };
+  }
+  function duelBank(dist) {
+    const run = S.run, du = run.duel, d = Save.data;
+    const turn = du.turn, round = du.round;
+    du.scores[turn][round] = dist;
+    du.traces[turn][round] = S.recTrace;
+    if (turn === 0) du.turn = 1;
+    else { du.turn = 0; du.round++; }
+    // même graine pour les deux joueurs d'une même manche
+    run.seed = (run.duel.seed0 = run.duel.seed0 || run.seed) + du.round * 7717;
+    let winner = null;
+    if (du.round >= 3) {
+      du.done = true;
+      const tot = du.scores.map(a => a.reduce((x, y) => x + (y || 0), 0));
+      winner = tot[0] === tot[1] ? -1 : tot[0] > tot[1] ? 0 : 1;
+      G.Challenges.counters(d).duels++;
+    }
+    const chDone = du.done ? G.Challenges.update(d, null) : [];
+    Save.write();
+    return { kind: 'duel', dist, player: turn, round, duel: du, winner, chDone, map: S.map, crashed: S.plane.crumple >= 1, burnt: S.plane.burnt };
   }
 
   function finishRun() {
@@ -130,8 +297,10 @@
     UI.hint(null);
     Sfx.silence();
     if (!r) { toHangar(); return; }
+    S.lastResult = r;
     UI.showResults(r);
-    if (r.levelsGained > 0 || r.newMap) { Sfx.levelUp(); UI.vibrate([30, 50, 30]); }
+    const win = (r.extra && ((r.extra.race && r.extra.race.place === 1) || (r.extra.friend && r.extra.friend.won) || (r.extra.daily && r.extra.daily.gained))) || (r.chDone && r.chDone.length);
+    if (r.levelsGained > 0 || r.newMap || win) { Sfx.levelUp(); UI.vibrate([30, 50, 30]); }
     else if (r.newRecord) Sfx.record();
   }
 
@@ -145,15 +314,64 @@
   function resume() { S.paused = false; UI.hidePause(); }
 
   function bankWithToast() {
+    if (S.run.kind === 'duel') return;
     const r = bank();
     if (r && r.dist > 0) UI.toast(`${UI.fmt(r.dist)} m comptés : +${UI.fmt(r.money)} $ et +${UI.fmt(r.xp)} XP${r.diamonds ? `, +${r.diamonds} 💎` : ''}${r.levelsGained ? `, niveau ${r.level}` : ''}${r.newRecord ? ', nouveau record' : ''}`);
   }
-  function restart() { bankWithToast(); play(); }
+  function restart() {
+    // en duel, relancer = finir ton tour maintenant (pas de seconde chance)
+    if (S.run.kind === 'duel') { if (S.plane.state === 'aim') { resume(); return; } S.paused = false; UI.hidePause(); finishRun(); return; }
+    bankWithToast(); play();
+  }
   function quit() { bankWithToast(); toHangar(); }
+
+  // ---------------------------------------------------------------- Lancer un mode depuis le hangar
+  function startRace(league) {
+    const d = Save.data, map = d.currentMap;
+    const best = (d.maps[map] || {}).best || 0;
+    play({ kind: 'race', map, league, seed: Math.floor(Math.random() * 1e9), targets: G.Modes.raceTargets(best, G.Modes.LEAGUES[league].id) });
+  }
+  function ensureDaily() {
+    const d = Save.data, today = G.Modes.todayStr();
+    if (!d.daily || d.daily.date !== today) { d.daily = G.Modes.dailyFor(d, today); Save.write(false); }
+    return d.daily;
+  }
+  function startDaily() {
+    const dy = ensureDaily();
+    play({ kind: 'daily', map: dy.map, seed: dy.seed, mod: dy.mod });
+  }
+  function startDuel(names) { play(newDuel(names)); }
+  function startFriend(ch) { play({ kind: 'friend', map: ch.map, seed: ch.seed, mod: ch.mod || null, friend: ch }); }
+
+  // Défi entre amis : un lien qui contient la carte, la graine, ta distance et ton vol
+  function challengeLink(c) {
+    const code = G.Modes.encodeChallenge(Object.assign({ name: Save.data.playerName || '' }, c));
+    return { code, url: location.origin + location.pathname + '#defi=' + code };
+  }
+  function share(c) {
+    const { url } = challengeLink(c);
+    const map = G.Maps.byId(c.map);
+    const text = `Je te défie sur Aéro Papier : ${UI.fmt(c.dist)} m sur la carte ${map.name}. Tu peux faire mieux ?`;
+    if (navigator.share) { navigator.share({ title: 'Défi Aéro Papier', text, url }).catch(() => {}); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(`${text} ${url}`) : Promise.reject()).then(
+      () => UI.toast('Lien du défi copié : envoie-le à ton ami'),
+      () => UI.showCode(url));
+  }
+  function shareLast() {
+    const r = S.lastResult;
+    if (!r || !r.canShare) return;
+    share({ map: S.map.id, seed: S.seed, dist: r.dist, ghost: G.Modes.encodeTrace(S.recTrace) });
+  }
+  function shareRecord() {
+    const d = Save.data, g = d.ghosts[d.currentMap];
+    if (!g) { UI.toast('Fais d\'abord un vol sur cette carte'); return; }
+    share({ map: d.currentMap, seed: g.seed, dist: g.dist, ghost: g.code });
+  }
 
   function useSkill(id) {
     if (S.mode !== 'play' || S.paused) return;
     if (Physics.useSkill(S.plane, S.stats, id)) {
+      S.rs.skillUses++;
       Sfx.skill(); UI.vibrate(25);
       burst(S.plane.x, S.plane.y, id === 'nitro' ? '#8ce0ff' : id === 'updraft' ? '#7dffa0' : '#ffffff', 16, 10);
     } else if (S.plane.state !== 'aim') {
@@ -219,6 +437,7 @@
     a.active = false;
     a.charging = false;
     if (a.power < 0.08) return;
+    if (S.run.job) finishRivals(true);
     Physics.launch(S.plane, S.stats, a.angle, a.power);
     glideKeys.clear(); // la touche de lancer encore enfoncée ne doit pas faire planer
     Sfx.launch();
@@ -289,13 +508,15 @@
     else if (c === 'KeyF') toggleFullscreen();
     else if (S.mode === 'menu') {
       if (UI.mapsOpen()) { if (c === 'Escape' || K.act(c)) UI.closeMaps(); else used = false; }
-      else if (K.act(c)) play();
+      else if (UI.overlayOpen()) { if (c === 'Escape') UI.closeOverlays(); else used = false; }
+      else if (K.act(c)) play({ kind: 'free' });
       else if (c === 'KeyC') UI.openMaps();
       else if (c === 'ArrowLeft' || c === 'ArrowRight') UI.cycleTab(c === 'ArrowLeft' ? -1 : 1);
       else used = false;
     } else if (S.mode === 'results') {
       if (e.repeat) return;
-      if (K.act(c)) play();
+      if (UI.overlayOpen()) used = false;
+      else if (K.act(c)) again();
       else if (c === 'Escape' || c === 'KeyH') toHangar();
       else used = false;
     } else if (S.mode === 'play') {
@@ -387,8 +608,8 @@
     const ay = gp.axes[1] || 0;
     if (Math.abs(ay) > 0.25) stickY = -ay;
     if (b(12)) stickY = 1; if (b(13)) stickY = -1; // croix directionnelle
-    if (S.mode === 'menu') { if (pressed(0) || pressed(9)) play(); }
-    else if (S.mode === 'results') { if (pressed(0)) play(); else if (pressed(1)) toHangar(); }
+    if (S.mode === 'menu') { if (pressed(0) || pressed(9)) play({ kind: 'free' }); }
+    else if (S.mode === 'results') { if (pressed(0)) again(); else if (pressed(1)) toHangar(); }
     else if (S.mode === 'play') {
       if (S.paused) { if (pressed(9) || pressed(0)) resume(); else if (pressed(1)) quit(); }
       else if (pressed(9)) pause();
@@ -447,6 +668,41 @@
     }
   }
 
+  // ---------------------------------------------------------------- Fantômes et HUD des modes
+  function ghostFrames(p) {
+    if (!S.ghosts || !S.ghosts.length || !p) return null;
+    const t = p.state === 'aim' ? 0 : p.time;
+    const out = [];
+    for (const g of S.ghosts) {
+      const q = G.Modes.sample(g.trace, t);
+      if (q) out.push(Object.assign(q, { look: g.look, name: g.name, ink: g.ink, final: g.final }));
+    }
+    return out;
+  }
+  function hudExtra() {
+    const run = S.run, p = S.plane, dist = Math.floor(p.maxX), fmt = UI.fmt;
+    if (run.kind === 'race') {
+      if (!run.rivals) return { main: 'Les rivaux arrivent…' };
+      const xs = run.rivals.map(r => { const q = G.Modes.sample(r.trace, p.state === 'aim' ? 0 : p.time); return q.done ? r.trace.dist : q.x; });
+      const place = 1 + xs.filter(x => x > p.maxX + 0.01).length;
+      return { main: `${place}${place === 1 ? 'er' : 'e'} sur 4`, beat: place === 1 && p.state !== 'aim' };
+    }
+    if (run.kind === 'daily') {
+      const dy = Save.data.daily, k = dy.targets.findIndex(t => Math.max(dist, dy.best || 0) < t);
+      return { main: k < 0 ? 'Défi du jour réussi' : `Objectif ${['bronze', 'argent', 'or'][k]} : ${fmt(dy.targets[k])} m`, beat: k < 0 };
+    }
+    if (run.kind === 'friend') {
+      const f = run.friend;
+      return { main: dist > f.dist ? `${f.name} est battu` : `${f.name} : ${fmt(f.dist)} m`, beat: dist > f.dist };
+    }
+    if (run.kind === 'duel') {
+      const du = run.duel, other = 1 - du.turn, theirs = du.scores[other][du.round];
+      if (du.done) return { main: 'Duel terminé', sub: ' ' };
+      return { main: `${du.names[du.turn]}, manche ${du.round + 1}/3`, sub: theirs != null ? `${du.names[other]} : ${fmt(theirs)} m` : 'Duel : pour la gloire' };
+    }
+    return null;
+  }
+
   // ---------------------------------------------------------------- Boucle
   let last = performance.now();
   function frame(now) {
@@ -468,11 +724,22 @@
           boost: S.boostHeld || S.keys.boost || S.keys.mouseBoost || pad.boost,
         };
         const ev = [];
+        const rs = S.rs;
         while (S.acc >= STEP) {
           S.acc -= STEP;
+          const f0 = p.fuel;
           Physics.step(p, S.stats, STEP, input, ev);
+          if (p.fuel < f0 - 1e-9) rs.boostTime += STEP;
+          if (p.state === 'flying') {
+            const alt = p.y - Physics.ground(p.x), kmh = Math.hypot(p.vx, p.vy) * 3.6;
+            if (alt > rs.maxAlt) rs.maxAlt = alt;
+            if (kmh > rs.maxKmh) rs.maxKmh = kmh;
+            if (alt < 4) rs.skim += p.vx * STEP;
+            rs.curAir += STEP;
+          } else if (rs.curAir > 0) { rs.airTime = Math.max(rs.airTime, rs.curAir); rs.curAir = 0; }
           const got = Physics.collect(S.world, p, S.stats, STEP);
           for (const pk of got) {
+            rs.got[pk.type] = (rs.got[pk.type] || 0) + 1;
             Sfx.pickup(pk.type);
             if (pk.type !== 'coin') UI.vibrate(pk.type === 'star' || pk.type === 'balloon' ? 30 : 15);
             if (pk.type === 'balloon') pk.usedAt = S.time;
@@ -486,6 +753,7 @@
           }
         }
         for (const e of ev) {
+          if (e === 'bounce' || e === 'ricochet' || e === 'sizzle') rs.bounces++;
           if (e === 'bounce') { Sfx.bounce(); UI.vibrate(30); burst(p.x, p.y, '#b08850', 10, 6); }
           else if (e === 'land') { Sfx.land(); UI.vibrate(40); burst(p.x, p.y, '#a07a48', 14, 5); }
           else if (e === 'phoenix') { Sfx.levelUp(); UI.vibrate([30, 30, 60]); burst(p.x, p.y, '#ffb347', 30, 10); burst(p.x, p.y, '#ffe14d', 20, 6); floater(p.x, p.y + 3, '🌅 Renaissance !', '#ffe14d'); }
@@ -541,12 +809,15 @@
           on: p.state === 'flying', boost: p.boosting, L: Lm,
         }, (p.slowT > 0 ? 0.4 : 1) * dt, S.time);
       }
+      if (p.state !== 'aim') G.Modes.record(S.recTrace, p, p.state === 'flying' ? Math.atan2(p.vy + (p.liftRate || 0) * 0.5, p.vx) : 0, p.boosting);
+      if (S.run.job) { S.run.job.run(5000); finishRivals(false); }
       Renderer.updateCamera(p, S.stats, dt, false);
-      UI.updateHud(p, S.stats, S.record, liveMoney());
+      UI.updateHud(p, S.stats, S.record, liveMoney(), hudExtra());
     }
 
     if (p) {
       Renderer.draw({
+        ghosts: ghostFrames(p), flags: S.flags,
         plane: p, stats: S.stats, world: S.world, map: S.map, trailFx: S.trailFx, trail: S.trail, particles: S.particles, floaters: S.floaters, look: S.look,
         aim: S.mode === 'play' && p.state === 'aim' ? S.aim : null,
         time: S.time, record: S.record, lastDistance: S.lastDistance, paused: S.paused || S.mode !== 'play',
@@ -564,13 +835,23 @@
     Renderer.init(canvas);
     await Save.init();
     UI.init({
-      play, pause, resume, restart, quit, toHangar, useSkill, toggleFullscreen, refreshLook,
+      play: () => play({ kind: 'free' }), again, pause, resume, restart, quit, toHangar, useSkill, toggleFullscreen, refreshLook,
+      startRace, startDaily, startDuel, startFriend, ensureDaily, shareLast, shareRecord, challengeLink,
       mapChanged: () => setupScene(),
       setBoost: v => { S.boostHeld = v; },
     });
     setupScene();
     UI.showMenu();
     requestAnimationFrame(t => { last = t; frame(t); });
+    // Un ami t'a envoyé un défi par lien
+    const invite = () => {
+      const m = /defi=([^&]+)/.exec(location.hash || '');
+      if (!m) return;
+      try { UI.showInvite(G.Modes.decodeChallenge(decodeURIComponent(m[1]))); } catch (e) { UI.toast('Ce lien de défi est abîmé'); }
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+    };
+    invite();
+    G.addEventListener('hashchange', () => { if (S.mode === 'menu') invite(); });
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       const hadController = !!navigator.serviceWorker.controller;

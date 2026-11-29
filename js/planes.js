@@ -75,6 +75,16 @@
       extra: [[[-0.36, -0.04], [-0.48, -0.2], [-0.53, -0.2], [-0.5, -0.03]]],
       cockpit: true,
       folds: [[[0.05, -0.04], [-0.1, -0.3]]] },
+    // ---- récompenses de défis (impossibles à acheter)
+    { id: 'concorde', name: 'Concorde', reward: 'speed',
+      body: [[0.58, 0.04], [0.45, 0.06], [-0.48, 0.05], [-0.52, 0], [0.45, -0.02]],
+      wing: [[0.3, -0.01], [-0.42, -0.26], [-0.5, -0.24], [-0.44, 0]],
+      extra: [[[-0.3, -0.02], [-0.46, -0.3], [-0.52, -0.3], [-0.5, -0.02]]],
+      folds: [[[0.28, -0.01], [-0.4, -0.2]]] },
+    { id: 'trophyplane', name: 'Avion trophée', reward: 'champion', aura: '#ffd23f',
+      body: [[0.5, 0], [-0.3, 0.04], [-0.5, 0.16], [-0.44, 0.02]],
+      wing: [[0.5, 0], [0.15, -0.1], [-0.05, -0.38], [-0.2, -0.22], [-0.38, -0.42], [-0.5, -0.2], [-0.4, 0.01]],
+      folds: [[[0.45, -0.01], [-0.1, -0.3]], [[0.2, -0.06], [-0.35, -0.34]]] },
     // ---- exclusifs, achetés avec des diamants
     { id: 'boat', name: 'Bateau en papier', diamonds: 15,
       body: [[0.45, -0.08], [0.3, 0.1], [-0.3, 0.1], [-0.45, -0.08]],
@@ -163,6 +173,11 @@
     { id: 'chocolat', name: 'Chocolat', level: 29, main: '#7a5444', shade: '#573629', line: '#301c14', accent: '#f2d6b8' },
     { id: 'indigo', name: 'Indigo', level: 35, main: '#4a42d1', shade: '#302aa3', line: '#18145e', accent: '#d6d3ff' },
     { id: 'glacier', name: 'Glacier', level: 44, main: '#d6f6ff', shade: '#9fdcef', line: '#4a9ab3', accent: '#ffffff', shine: true },
+    { id: 'medaille', name: 'Or massif', reward: 'race', main: '#f2c94c', shade: '#c9962a', line: '#7a5410', accent: '#fff6d0', shine: true },
+    { id: 'rubis', name: 'Rubis', reward: 'champion', main: '#d61f45', shade: '#99102c', line: '#5c0718', accent: '#ffd23f', shine: true },
+    { id: 'lunaire', name: 'Pierre de lune', reward: 'maps', main: '#dfe3ee', shade: '#a9b0c4', line: '#5f667c', accent: '#9fd3ff', shine: true },
+    { id: 'aube', name: 'Aube', reward: 'streak', main: 'sunset', shade: '#d9573a', line: '#8a2a1e', accent: '#ffe95c' },
+    { id: 'spectre', name: 'Spectre', reward: 'ghost', main: '#e9f3ff', shade: '#b9cde6', line: '#7d93b5', accent: '#ffffff', shine: true },
     { id: 'pastel', name: 'Pastel', diamonds: 9, main: 'pastel', shade: '#c9c2e8', line: '#7c74ad', accent: '#ffffff' },
     { id: 'rosegold', name: 'Or rose', diamonds: 11, main: '#f4c4b6', shade: '#d99b8a', line: '#9a5f50', accent: '#ffffff', shine: true },
     { id: 'vitrail', name: 'Vitrail', diamonds: 13, main: 'stained', shade: '#2a2a3a', line: '#111118', accent: '#ffffff' },
@@ -244,6 +259,10 @@
     { id: 'cranes', name: 'Nuée de grues', diamonds: 18, fx: 'cranes', preview: ['#ffffff', '#c9d6e6'] },
     { id: 'sparkle', name: 'Étincelles', diamonds: 10, preview: ['#fff3a0', '#ffffff'], dots: true },
     { id: 'confetti', name: 'Confettis', diamonds: 12, preview: ['#ff5d8a', '#3dd6f0'], dots: true },
+    // ---- récompenses de défis
+    { id: 'flamegold', name: "Flammes d'or", reward: 'far', fx: 'flame', pal: ['#fffbe0', '#ffd23f', '#d98a00'], preview: ['#fff3a0', '#d98a00'] },
+    { id: 'medals', name: 'Pluie de médailles', reward: 'race', fx: 'glyph', glyphs: ['🏅', '🥇', '⭐'], color: '#ffd23f', preview: ['#ffe066', '#d98a00'] },
+    { id: 'starstrail', name: 'Étoiles filantes', reward: 'stars', fx: 'stardust', preview: ['#ffffff', '#ffe14d'] },
   ];
 
   // Autocollants collés sur l'aile
@@ -266,6 +285,20 @@
     { id: 'alien', name: 'Extraterrestre', diamonds: 6, glyph: '👽' },
     { id: 'rocketd', name: 'Fusée', diamonds: 8, glyph: '🚀' },
     { id: 'gem', name: 'Diamant', diamonds: 10, glyph: '💎' },
+    // ---- récompenses de défis
+    { id: 'trophy', name: 'Trophée', reward: 'race', glyph: '🏆' },
+    { id: 'medal', name: 'Médaille', reward: 'champion', glyph: '🥇' },
+    { id: 'calendar', name: 'Calendrier', reward: 'daily', glyph: '📅' },
+    { id: 'ghostd', name: 'Petit fantôme', reward: 'ghost', glyph: '👻' },
+    { id: 'handshake', name: 'Poignée de main', reward: 'friend', glyph: '🤝' },
+    { id: 'dice', name: 'Dé', reward: 'duel', glyph: '🎲' },
+    { id: 'moon', name: 'Lune', reward: 'moonfar', glyph: '🌙' },
+    { id: 'globe', name: 'Globe', reward: 'mapsfar', glyph: '🌍' },
+    { id: 'dove', name: 'Colombe', reward: 'noboost', glyph: '🕊️' },
+    { id: 'boom', name: 'Boum', reward: 'crash', glyph: '💥' },
+    { id: 'chrono', name: 'Chrono', reward: 'flighttime', glyph: '⏱️' },
+    { id: 'peak', name: 'Sommet', reward: 'alt', glyph: '🏔️' },
+    { id: 'school', name: 'Bonnet d\'âne', reward: 'prestige', glyph: '🎓' },
   ];
 
   // Effets appliqués sur l'avion (comme des enchantements)
@@ -283,6 +316,11 @@
     { id: 'electric', name: 'Électrique', diamonds: 25 },
     { id: 'onfire', name: 'En feu', diamonds: 25 },
     { id: 'cosmic', name: 'Cosmique', diamonds: 30 },
+    // ---- récompenses de défis
+    { id: 'crownfx', name: "Couronne d'or", reward: 'champion' },
+    { id: 'halo', name: 'Auréole', reward: 'streak' },
+    { id: 'speedfx', name: 'Mur du son', reward: 'speed' },
+    { id: 'goldfx', name: 'Doré à la feuille', reward: 'prestige' },
   ];
 
   const byId = (list, id) => list.find(x => x.id === id);
@@ -295,7 +333,15 @@
   }
   // Un élément est disponible s'il est débloqué par le niveau, ou acheté avec des diamants
   function available(x, level, owned) {
-    return x.diamonds ? (owned || []).includes(x.id) : level >= x.level;
+    return x.diamonds || x.reward ? (owned || []).includes(x.id) : level >= x.level;
+  }
+  // toutes les apparences gagnées en réussissant un défi donné
+  function rewardsOf(ch) {
+    const out = [];
+    for (const [kind, list] of [['model', MODELS], ['color', COLORS], ['pattern', PATTERNS], ['trail', TRAILS], ['decal', DECALS], ['effect', EFFECTS]]) {
+      for (const x of list) if (x.reward === ch) out.push({ kind, item: x });
+    }
+    return out;
   }
 
   // Apparence effective (si un élément choisi n'est plus débloqué, on revient au défaut)
@@ -589,9 +635,10 @@
     BEND = crumple || 0;
     const fx = look.effect && look.effect.id !== 'none' ? look.effect.id : null;
     if (fx) drawEffectBack(ctx, L, look, time, fx);
-    if (fx === 'ghost') ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time * 5);
+    const a0 = ctx.globalAlpha;
+    if (fx === 'ghost') ctx.globalAlpha = a0 * (0.55 + 0.25 * Math.sin(time * 5));
     drawPlane(ctx, L, look, time);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = a0;
     if (model.prop) {
       // hélice qui tourne
       const ph = (time * 40) % (Math.PI * 2);
@@ -758,6 +805,56 @@
         }
         ctx.restore();
       });
+    } else if (fx === 'crownfx') {
+      // couronne d'or qui flotte au-dessus de l'avion
+      const y0 = -L * (0.5 + 0.03 * Math.sin(time * 3)), w = L * 0.17, h = L * 0.12;
+      ctx.save(); ctx.translate(-L * 0.05, y0);
+      ctx.shadowColor = 'rgba(255,210,63,0.8)'; ctx.shadowBlur = 8;
+      ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#a87410'; ctx.lineWidth = Math.max(1, L * 0.012);
+      ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(-w, -h * 0.75); ctx.lineTo(-w * 0.5, -h * 0.25); ctx.lineTo(0, -h);
+      ctx.lineTo(w * 0.5, -h * 0.25); ctx.lineTo(w, -h * 0.75); ctx.lineTo(w, 0); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+      ctx.fillStyle = '#e2545e'; ctx.beginPath(); ctx.arc(0, -h * 0.3, L * 0.018, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3d8ff0'; for (const sx of [-0.6, 0.6]) { ctx.beginPath(); ctx.arc(w * sx, -h * 0.2, L * 0.013, 0, Math.PI * 2); ctx.fill(); }
+      const tw = (time * 1.5) % 1;
+      ctx.fillStyle = `rgba(255,255,255,${1 - tw})`; star(ctx, w * 0.9, -h * (0.9 + tw * 0.5), L * 0.025);
+      ctx.restore();
+    } else if (fx === 'halo') {
+      // auréole lumineuse
+      const y0 = -L * (0.46 + 0.025 * Math.sin(time * 2.5));
+      ctx.save();
+      ctx.shadowColor = 'rgba(255,236,140,0.95)'; ctx.shadowBlur = 12;
+      ctx.strokeStyle = '#fff1a8'; ctx.lineWidth = Math.max(2, L * 0.03);
+      ctx.beginPath(); ctx.ellipse(-L * 0.05, y0, L * 0.17, L * 0.045, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    } else if (fx === 'speedfx') {
+      // cône de choc : arcs blancs devant le nez et lignes de vitesse
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const t = (time * 2.2 + i / 3) % 1;
+        ctx.strokeStyle = `rgba(255,255,255,${0.85 * (1 - t)})`; ctx.lineWidth = Math.max(1.5, L * 0.025);
+        ctx.beginPath(); ctx.ellipse(L * (0.45 - t * 0.9), -L * 0.05, L * (0.1 + t * 0.25), L * (0.25 + t * 0.35), 0, -Math.PI / 2.4, Math.PI / 2.4); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(200,230,255,0.8)'; ctx.lineWidth = Math.max(1, L * 0.012);
+      for (let i = 0; i < 4; i++) {
+        const o = (time * 4 + i * 0.27) % 1, yy = (-0.35 + i * 0.13) * L;
+        ctx.beginPath(); ctx.moveTo(L * (0.1 - o), yy); ctx.lineTo(L * (-0.2 - o), yy); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (fx === 'goldfx') {
+      // feuille d'or qui brille + éclats
+      ctx.save(); path(ctx, m.wing, L); ctx.clip();
+      ctx.fillStyle = 'rgba(242,201,76,0.55)'; ctx.fillRect(-L, -L, 2 * L, 2 * L);
+      const x0 = (((time * 0.6) % 1.6) - 0.8) * L * 1.4;
+      const g = ctx.createLinearGradient(x0 - L * 0.15, -L * 0.3, x0 + L * 0.15, L * 0.1);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,240,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(-L, -L, 2 * L, 2 * L);
+      ctx.restore();
+      glowPath(ctx, m, L, 'rgba(255,210,63,0.7)', 8, 1.5);
+      for (let i = 0; i < 3; i++) {
+        const t = (time * 0.9 + i / 3) % 1;
+        ctx.fillStyle = `rgba(255,236,140,${1 - t})`;
+        star(ctx, (-0.4 + ehash(i + 7) * 0.8) * L, (-0.3 + ehash(i + 3) * 0.3 - t * 0.1) * L, L * 0.03 * (1 - t * 0.5));
+      }
     } else if (fx === 'cosmic') {
       // petites étoiles en orbite autour de l'avion
       for (let i = 0; i < 5; i++) {
@@ -1051,5 +1148,5 @@
     }
   }
 
-  G.Planes = { MODELS, COLORS, PATTERNS, TRAILS, DECALS, EFFECTS, drawTrail, resolve, autoModel, available, unlocksBetween, draw, trailColor };
+  G.Planes = { MODELS, COLORS, PATTERNS, TRAILS, DECALS, EFFECTS, drawTrail, resolve, autoModel, available, rewardsOf, unlocksBetween, draw, trailColor };
 })(typeof window !== 'undefined' ? window : globalThis);

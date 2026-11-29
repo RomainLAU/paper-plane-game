@@ -91,8 +91,25 @@
     return Math.max(0, 1.5 + 1.4 * Math.sin(x / 83) + 0.7 * Math.sin(x / 29 + 1)) * ramp;
   }
   // Sol visuel (sans les obstacles solides)
+  // Lune : plaines grises piquées de cratères (creux avec un rebord)
+  function moon(x) {
+    if (x < 15) return 0;
+    const ramp = Math.min(1, (x - 15) / 60);
+    let h = (Math.sin(x * 0.012) * 4 + Math.sin(x * 0.037 + 1) * 1.6 + Math.sin(x * 0.11) * 0.4) * ramp;
+    const i = Math.floor(x / 70);
+    for (let j = i - 1; j <= i + 1; j++) {
+      if (j < 1 || hash(j * 5.1 + 2) > 0.62) continue;
+      const c = j * 70 + 35 + (hash(j * 2.3) - 0.5) * 24, r = 7 + hash(j * 3.7) * 15;
+      const u = Math.abs(x - c) / r;
+      if (u < 1) h -= (1 - u * u) * r * 0.32;
+      h += r * 0.13 * Math.exp(-((u - 1) / 0.22) * ((u - 1) / 0.22));
+    }
+    return h;
+  }
+
   function terrain(x) {
     switch (TERRAIN) {
+      case 'moon': return moon(x);
       case 'dunes': return dunes(x);
       case 'peaks': return peaks(x);
       case 'islands': return islands(x);
@@ -529,7 +546,7 @@
       const hz = (s.map && s.map.hazards) || [];
       let hzTot = 0;
       for (const h of hz) hzTot += h[1];
-      if (hzTot > 0 && x > 60 && r() < Math.min(0.85, hzTot / 100)) {
+      if (hzTot > 0 && x > 60 && r() < Math.min(0.9, hzTot * (s.hazardMult || 1) / 100)) {
         let v = r() * hzTot, pick = hz[0];
         for (const h of hz) { v -= h[1]; if (v <= 0) { pick = h; break; } }
         const hType = pick[0], skin = pick[3];
@@ -552,6 +569,9 @@
         else if (hType === 'gull') {
           const n = 1 + Math.floor(r() * 3);
           for (let i = 0; i < n; i++) P.push({ type: 'gull', skin, x: hx + i * 4, y: hy + (r() - 0.5) * 5, r: skin === 'vulture' ? 1.4 : 1.1, vx: -(4 + r() * 4), phase: r() * 6 });
+        } else if (hType === 'storm' && skin === 'meteor') {
+          // météore : arrive d'en haut à droite et traverse le ciel en diagonale
+          P.push({ type: 'storm', skin, x: hx + 30, y: hy + 14, r: 1.8, vx: -9 - r() * 4, vy: -3.5 - r() * 2, phase: r() * 10 });
         } else if (hType === 'storm') P.push({ type: 'storm', skin, x: hx, y: hy, r: 3.2, vx: -1.5, phase: r() * 10 });
         else if (hType === 'birds') {
           const n = 2 + Math.floor(r() * 3);
@@ -656,7 +676,8 @@
       // Nuage électrique : décharge, grosse perte de vitesse
       p.pickups--;
       const sp = Math.hypot(p.vx, p.vy);
-      setVelocity(p, sp * (skin === 'ash' ? 0.7 : 0.62), Math.min(Math.atan2(p.vy, p.vx), 0) - 0.25);
+      setVelocity(p, sp * (skin === 'ash' ? 0.7 : skin === 'meteor' ? 0.6 : 0.62), Math.min(Math.atan2(p.vy, p.vx), 0) - (skin === 'meteor' ? 0.35 : 0.25));
+      if (skin === 'meteor') p.crumple = Math.min(0.9, p.crumple + 0.25);
     }
   }
 

@@ -201,6 +201,9 @@
       if (def.type === 'active') s.actives.push({ id, lvl, v: def.v, icon: def.icon, name: def.name, uses: def.uses(lvl) + extraUses });
       else s.passives.push({ id, lvl, icon: def.icon, name: def.name });
     }
+    // Classe supérieure : bonus permanents
+    const pr = save.prestige || 0;
+    if (pr > 0) { s.moneyMult *= 1 + 0.25 * pr; s.xpMult *= 1 + 0.1 * pr; s.diamondMult *= 1 + 0.05 * pr; }
     return s;
   }
 

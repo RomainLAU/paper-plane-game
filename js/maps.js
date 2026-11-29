@@ -76,9 +76,18 @@
       desc: 'Blizzard de face, aurores et chouettes des neiges. La glace fait glisser très loin.',
       gravity: 1.5, drag: 1.2, headwind: 1.2, bonus: 0.75, reward: 9,
       terrain: 'ice', ice: true, hazards: [['sand', 20, 0, 'blizzard'], ['birds', 16, 10, 'owl'], ['down', 10, 0]],
-      unlockNext: null,
+      unlockNext: 900,
       malus: ['Gravité +50%', 'Fort vent de face', 'Blizzard (freine)'],
       perks: ['Glace très glissante', 'Chouettes qui font remonter'],
+    },
+    {
+      id: 'moon', name: 'Lune', icon: '🌙',
+      desc: "Gravité très faible et cratères… mais une pluie de météores qui cabosse l'avion.",
+      gravity: 0.65, drag: 1.5, headwind: 0, bonus: 0.75, reward: 11,
+      terrain: 'moon', space: true, hazards: [['storm', 34, 6, 'meteor'], ['down', 8, 0]],
+      unlockNext: null,
+      malus: ['Pluie de météores (freinent et cabossent)', 'Poussière lunaire : frottements +50%', 'Bonus plus rares'],
+      perks: ['Gravité −35 %', 'La Terre dans le ciel'],
     },
   ];
 

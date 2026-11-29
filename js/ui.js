@@ -45,6 +45,9 @@
     const canBuy = Data.SKILLS.some(s => { const n = (d.skills[s.id] || 0) + 1; return n <= Data.SKILL_MAX && li.level >= Data.skillLevelReq(s, n) && points >= Data.skillCost(n); });
     const freeSlot = d.slots.slice(0, nSlots).some(x => !x) && Data.SKILLS.some(s => (d.skills[s.id] || 0) > 0 && !d.slots.includes(s.id));
     $('skills-dot').classList.toggle('hidden', !(canBuy || freeSlot));
+    const dy = d.daily, today = G.Modes.todayStr();
+    $('ch-dot').classList.toggle('hidden', !!(dy && dy.date === today && dy.claimed > 0) && !G.Challenges.canPrestige(d));
+    $('m-class').textContent = d.prestige ? G.Challenges.className(d.prestige) : '';
     const seen = d.plane.seenLevel || 1;
     $('plane-dot').classList.toggle('hidden', !(li.level > seen && G.Planes.unlocksBetween(seen, li.level).length));
   }
@@ -192,7 +195,8 @@
     const lock = lv => `<span class="lock">au niveau ${lv}</span>`;
     const owned = d.plane.owned || [];
     // un élément : disponible (niveau atteint ou acheté), à acheter en diamants, ou verrouillé par le niveau
-    const state = x => P.available(x, level, owned) ? 'ok' : x.diamonds ? 'shop' : 'locked';
+    const state = x => P.available(x, level, owned) ? 'ok' : x.diamonds ? 'shop' : x.reward ? 'reward' : 'locked';
+    const chName = x => { const c = G.Challenges.CH.find(k => k.id === x.reward); return c ? c.name : 'un défi'; };
     const attrs = (kind, x) => {
       const st = state(x);
       if (st === 'ok') return `data-look="${kind}:${x.id}"`;
@@ -204,6 +208,7 @@
       const st = state(x);
       if (st === 'ok') return name;
       if (st === 'shop') return `<span class="gem">${x.diamonds} 💎</span>`;
+      if (st === 'reward') return `<span class="lock">🥇 ${chName(x)}</span>`;
       return lock(x.level);
     };
     let html = `<div class="plane-top">
@@ -215,17 +220,18 @@
           ? ((d.diamonds || 0) >= tried.diamonds
             ? `Aperçu. Touche encore l'élément pour l'acheter : <b>${tried.diamonds} 💎</b> (tu en as ${fmt(d.diamonds || 0)}).`
             : `Aperçu. Il coûte <b>${tried.diamonds} 💎</b> : il t'en manque ${tried.diamonds - (d.diamonds || 0)}.`)
+          : tried.reward ? `Aperçu. Cette apparence ne s'achète pas : gagne la médaille d'or du défi <b>${chName(tried)}</b> (onglet Défis et modes).`
           : `Aperçu. Disponible au niveau ${tried.level}.`}</p>
         <button class="btn btn-quiet" data-look-reset>Revenir à mon avion</button>` : `
         <div class="plane-name">${look.model.name}</div>
         <p>${look.auto ? "Ton avion change de modèle tout seul quand tu montes de niveau." : 'Tu as choisi ce modèle toi-même.'}</p>
-        <p class="next">${next ? `Prochain modèle : ${next.name}, au niveau ${next.level}` : 'Tu as tous les modèles gagnés par niveau. Les autres s\'achètent en diamants.'}</p>
+        <p class="next">${next ? `Prochain modèle : ${next.name}, au niveau ${next.level}` : 'Tu as tous les modèles gagnés par niveau. Les autres s\'achètent en diamants ou se gagnent avec les défis.'}</p>
         <p>Touche un élément pour l'essayer sur ton avion.</p>`}
       </div>
     </div>`;
     const all = [...P.MODELS, ...P.COLORS, ...P.PATTERNS, ...P.TRAILS, ...P.DECALS, ...P.EFFECTS];
     const have = all.filter(x => P.available(x, level, owned)).length;
-    html += `<p class="paper-note">Ta collection : <b>${have} sur ${all.length}</b> apparences. Les dernières se gagnent jusqu'au niveau 50, les autres s'achètent en diamants.</p>`;
+    html += `<p class="paper-note">Ta collection : <b>${have} sur ${all.length}</b> apparences. Certaines se gagnent en montant de niveau (jusqu'au niveau 50), d'autres s'achètent en diamants, et celles marquées 🥇 se gagnent seulement avec la médaille d'or d'un défi.</p>`;
     html += '<h3 class="group-title">Modèle</h3><div class="chips">';
     html += `<button class="chip ${look.auto ? 'sel' : ''}" data-look="model:auto"><canvas class="mini" data-m="${P.autoModel(level).id}"></canvas><span>Auto</span></button>`;
     for (const m of P.MODELS) {
@@ -248,7 +254,7 @@
     for (const c of P.COLORS) {
       const st = state(c);
       const bg = SPECIAL_BG[c.main] || `linear-gradient(135deg, ${c.main} 55%, ${c.shade} 55%)`;
-      const small = st === 'ok' ? c.name : st === 'shop' ? `<span class="gem">${c.diamonds} 💎</span>` : 'niveau ' + c.level;
+      const small = st === 'ok' ? c.name : st === 'shop' ? `<span class="gem">${c.diamonds} 💎</span>` : st === 'reward' ? '🥇 défi' : 'niveau ' + c.level;
       html += `<button class="swatch ${st} ${tryCls('color', c)} ${look.color.id === c.id ? 'sel' : ''}" ${attrs('color', c)} aria-label="${c.name}" title="${c.name}"><span class="paper" style="background:${bg}"></span><small>${small}</small></button>`;
     }
     html += '</div><h3 class="group-title">Motif</h3><div class="chips">';
@@ -430,7 +436,7 @@
 
   // ---------------------------------------------------------------- Cartes
   // couleur de feutre de chaque carte (trait à gauche de sa fiche)
-  const MAP_INK = { prairie: '#7cc66b', desert: '#e8b04a', mountains: '#8fa6c9', ocean: '#3dbbe0', storm: '#6b7488', canyon: '#d9733e', city: '#8a95a8', volcano: '#e2543a', ice: '#9fd3f2' };
+  const MAP_INK = { prairie: '#7cc66b', desert: '#e8b04a', mountains: '#8fa6c9', ocean: '#3dbbe0', storm: '#6b7488', canyon: '#d9733e', city: '#8a95a8', volcano: '#e2543a', ice: '#9fd3f2', moon: '#b9bcc6' };
 
   function renderMaps() {
     const d = Save.data, M = G.Maps;
@@ -465,11 +471,181 @@
     $('maps-list').innerHTML = html;
   }
 
+  // ---------------------------------------------------------------- Défis et modes de jeu
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const MEDALS = ['🥉', '🥈', '🥇'];
+  let prestigeArmed = 0;
+
+  function renderChallenges() {
+    const d = Save.data, M = G.Modes, C = G.Challenges, Maps = G.Maps;
+    const cnt = C.counters(d);
+    const fresh = C.update(d, null); // remet à jour les défis lus dans la sauvegarde
+    if (fresh.length) {
+      Save.write();
+      const gems = fresh.reduce((a, c) => a + c.gems, 0);
+      toast(`${fresh.map(c => `${MEDALS[c.tier - 1]} ${c.ch.name}`).join(', ')} : +${gems} 💎`, 3500);
+      Sfx.levelUp();
+    }
+    const dy = H.ensureDaily();
+    const dmap = Maps.byId(dy.map), mod = M.MODIFIERS.find(m => m.id === dy.mod);
+    const dateTxt = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const map = Maps.byId(d.currentMap);
+    const won = d.race[map.id] || 0;
+    const ghost = d.ghosts[map.id];
+    let html = '<div class="modes">';
+    // Défi du jour
+    html += `<section class="mode-card mc-daily">
+      <h3>Défi du jour <small>${dateTxt}</small></h3>
+      <p class="mc-rule"><b>${mod.icon} ${mod.name}</b> sur ${dmap.icon} ${dmap.name}</p>
+      <p class="mc-desc">${mod.desc} Même ciel pour tout le monde aujourd'hui.</p>
+      <ol class="targets">${dy.targets.map((t, i) => `<li class="${dy.claimed > i ? 'done' : ''}"><span>${MEDALS[i]}</span>${fmt(t)} m<small>+${M.DAILY_GEMS[i]} 💎</small></li>`).join('')}</ol>
+      <p class="mc-foot">Ton meilleur aujourd'hui : <b>${fmt(dy.best || 0)} m</b>${cnt.streak > 0 && cnt.lastDaily ? ` · série de <b>${cnt.streak} jour${cnt.streak > 1 ? 's' : ''}</b> 🔥` : ''}</p>
+      <button class="btn btn-ink" data-act="daily">${dy.claimed >= 3 ? 'Rejouer pour le plaisir' : 'Jouer le défi du jour'}</button>
+    </section>`;
+    // Course
+    html += `<section class="mode-card mc-race">
+      <h3>Course <small>${map.icon} ${map.name}</small></h3>
+      <p class="mc-desc">Trois rivaux décollent en même temps que toi. Celui qui vole le plus loin gagne. Gagne une ligue pour ouvrir la suivante.</p>
+      <div class="leagues">${M.LEAGUES.map((L, i) => {
+        const st = i < won ? 'won' : i === won ? 'open' : 'locked';
+        return `<button class="league ${st}" ${st !== 'locked' ? `data-race="${i}"` : ''}><span class="lg-icon">${st === 'locked' ? '🔒' : L.icon}</span><span>${L.name}</span><small>${st === 'won' ? 'gagnée ✓' : st === 'open' ? `+${L.gems} 💎` : 'fermée'}</small></button>`;
+      }).join('')}</div>
+      <p class="mc-foot">Les rivaux sont réglés sur ton record de cette carte (${fmt((d.maps[map.id] || {}).best || 0)} m). Change de carte en bas de la page.</p>
+    </section>`;
+    // Duel
+    html += `<section class="mode-card mc-duel">
+      <h3>Duel à deux <small>sur le même appareil</small></h3>
+      <p class="mc-desc">Chacun son tour, 3 manches, même ciel pour les deux. Le plus grand total gagne. Tu vois le vol de l'autre en fantôme.</p>
+      <div class="names"><label>Joueur 1<input data-name="0" maxlength="14" value="${esc(d.duelNames[0])}"></label><label>Joueur 2<input data-name="1" maxlength="14" value="${esc(d.duelNames[1])}"></label></div>
+      <button class="btn btn-ink" data-act="duel">Commencer le duel</button>
+      <p class="mc-foot">Le duel ne rapporte ni argent ni XP : c'est pour la gloire.</p>
+    </section>`;
+    // Défi entre amis
+    html += `<section class="mode-card mc-friend">
+      <h3>Défier un ami</h3>
+      <p class="mc-desc">Envoie un lien : ton ami vole sur la même carte, avec le même ciel, contre le fantôme de ton vol.</p>
+      <label class="one">Ton prénom<input data-player maxlength="14" placeholder="pour signer tes défis" value="${esc(d.playerName || '')}"></label>
+      <button class="btn btn-ink" data-act="send" ${ghost ? '' : 'disabled'}>${ghost ? `Envoyer mon record : ${fmt(ghost.dist)} m` : 'Fais d\'abord un vol sur cette carte'}</button>
+      <label class="one">Tu as reçu un code ?<input id="friend-code" placeholder="colle le lien ou le code ici"></label>
+      <button class="btn" data-act="accept">Relever le défi</button>
+    </section>`;
+    // Fantôme
+    html += `<section class="mode-card mc-ghost">
+      <h3>Fantôme du record</h3>
+      <p class="mc-desc">En vol libre, un avion transparent refait ton meilleur vol sur la carte. Dépasse-le !</p>
+      <button class="setting-toggle ${d.settings.ghost !== false ? 'on' : ''}" data-act="ghost">${d.settings.ghost !== false ? 'Fantôme affiché' : 'Fantôme caché'}</button>
+      <p class="mc-foot">Fantôme battu <b>${fmt(cnt.ghostWins)}</b> fois.</p>
+    </section>`;
+    // Classe supérieure
+    const pr = d.prestige || 0, can = C.canPrestige(d), nb = C.prestigeBonus(pr + 1);
+    html += `<section class="mode-card mc-prestige">
+      <h3>Classe supérieure <small>tu es en ${C.className(pr)}</small></h3>
+      <p class="mc-desc">Quand toutes tes améliorations sont au maximum, passe dans la classe suivante : tes améliorations et ton argent repartent de zéro, mais tu gardes niveaux, compétences, cartes et apparences, avec un bonus pour toujours.</p>
+      <p class="mc-rule">En ${C.className(pr + 1)} : argent <b>×${String(nb.money).replace('.', ',')}</b>, XP <b>×${String(nb.xp).replace('.', ',')}</b>, diamants plus fréquents.</p>
+      <button class="btn ${can ? 'btn-ink' : ''}" data-act="prestige" ${can ? '' : 'disabled'}>${can ? `Passer en ${C.className(pr + 1)}` : 'Toutes les améliorations au max d\'abord'}</button>
+    </section>`;
+    html += '</div>';
+    // Liste des défis
+    const st = C.state(d);
+    const total = C.CH.length * 3, got = C.CH.reduce((a, ch) => a + (st.t[ch.id] || 0), 0);
+    html += `<h3 class="group-title">Défis <small>${got} médailles sur ${total}</small></h3><p class="intro">Chaque défi a trois médailles. Bronze : +2 💎, argent : +4 💎, or : +8 💎, et parfois une apparence qu'on ne peut pas acheter.</p><ul class="lines two-cols">`;
+    const order = C.CH.slice().sort((a, b) => ((st.t[a.id] || 0) >= 3) - ((st.t[b.id] || 0) >= 3));
+    for (const ch of order) {
+      const t = st.t[ch.id] || 0, v = st.p[ch.id] || 0, goal = ch.tiers[Math.min(2, t)];
+      const pct = t >= 3 ? 100 : Math.min(100, (v / goal) * 100);
+      const reward = C.rewardText(ch);
+      const val = ch.unit === 'm' ? `${fmt(v)} m` : ch.unit === 's' ? `${Math.floor(v / 60)} min ${String(Math.floor(v % 60)).padStart(2, '0')}` : ch.unit === 'km/h' ? `${fmt(v)} km/h` : fmt(v);
+      html += `<li class="line stacked ch-line ${t >= 3 ? 'complete' : ''}" style="--mk:${['#e8e9ef', '#d9a066', '#b9c2d6', '#f2c94c'][t]}">
+        <span class="sticker" aria-hidden="true">${ch.icon}</span>
+        <div>
+          <div class="line-name">${ch.name}<span class="line-kind">${ch.kind === 'best' ? 'en un vol' : ch.kind === 'sum' ? 'au total' : ''}</span></div>
+          <div class="line-desc">${t >= 3 ? 'Les trois médailles sont à toi.' : ch.desc(goal)}</div>
+          <div class="ch-progress"><i style="width:${pct.toFixed(1)}%"></i></div>
+          <div class="line-value">${t >= 3 ? `Meilleur : <b>${val}</b>` : `<b>${val}</b> sur ${ch.unit === 's' ? `${goal / 60} min` : fmt(goal) + (ch.unit && ch.unit !== 's' ? ' ' + ch.unit : '')}`}${reward ? ` · <span class="ch-reward">${t >= 3 ? 'Gagné' : 'Médaille d\'or'} : ${reward}</span>` : ''}</div>
+        </div>
+        <span class="medals" aria-label="${t} médaille${t > 1 ? 's' : ''} sur 3">${MEDALS.map((m, i) => `<i class="${i < t ? 'on' : ''}">${m}</i>`).join('')}</span>
+      </li>`;
+    }
+    html += '</ul>';
+    const scroll = $('tab-challenges').scrollTop;
+    $('tab-challenges').innerHTML = html;
+    $('tab-challenges').scrollTop = scroll;
+  }
+
+  function onChallenges(e) {
+    const d = Save.data;
+    let b = e.target.closest('[data-race]');
+    if (b) { Sfx.unlock(); H.startRace(+b.dataset.race); return; }
+    b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    const act = b.dataset.act;
+    if (act === 'daily') { Sfx.unlock(); H.startDaily(); }
+    else if (act === 'duel') { saveNames(); Sfx.unlock(); H.startDuel(d.duelNames); }
+    else if (act === 'send') { savePlayer(); H.shareRecord(); }
+    else if (act === 'accept') {
+      const v = $('friend-code').value;
+      try { showInvite(G.Modes.decodeChallenge(v)); } catch (err) { Sfx.error(); toast('Ce code de défi ne marche pas. Colle tout le lien.'); }
+    } else if (act === 'ghost') { d.settings.ghost = d.settings.ghost === false; Save.write(); Sfx.click(); renderChallenges(); }
+    else if (act === 'prestige') {
+      if (Date.now() - prestigeArmed > 3000) { prestigeArmed = Date.now(); toast('Appuie encore une fois pour passer dans la classe supérieure'); return; }
+      if (G.Challenges.doPrestige(d)) {
+        G.Challenges.update(d, null);
+        Save.write(); H.mapChanged(); Sfx.levelUp(); vibrate([30, 50, 30]);
+        toast(`Bienvenue en ${G.Challenges.className(d.prestige)} ! Tes gains sont multipliés pour toujours.`, 3500);
+        renderMenu();
+      }
+    }
+  }
+  function saveNames() {
+    const d = Save.data;
+    $('tab-challenges').querySelectorAll('input[data-name]').forEach(inp => {
+      const v = inp.value.trim().slice(0, 14);
+      d.duelNames[+inp.dataset.name] = v || `Joueur ${+inp.dataset.name + 1}`;
+    });
+    if (d.duelNames[0] === d.duelNames[1]) d.duelNames[1] += ' bis';
+    Save.write(false);
+  }
+  function savePlayer() {
+    const inp = $('tab-challenges').querySelector('input[data-player]');
+    if (inp) { Save.data.playerName = inp.value.trim().slice(0, 14); Save.write(false); }
+  }
+
+  // ---------------------------------------------------------------- Fenêtre générique (invitation, code à copier)
+  function dialog(html, buttons) {
+    $('dialog-body').innerHTML = html;
+    const box = $('dialog-actions');
+    box.innerHTML = '';
+    for (const bt of buttons) {
+      const el = document.createElement('button');
+      el.className = 'btn' + (bt.ink ? ' btn-ink' : '');
+      el.textContent = bt.label;
+      el.addEventListener('click', () => { closeDialog(); if (bt.fn) bt.fn(); });
+      box.appendChild(el);
+    }
+    $('dialog').classList.remove('hidden');
+  }
+  function closeDialog() { $('dialog').classList.add('hidden'); }
+  function showInvite(ch) {
+    const map = G.Maps.byId(ch.map), open = G.Maps.isUnlocked(Save.data, map.id);
+    dialog(`<h2>Un défi pour toi</h2>
+      <p class="invite"><b>${esc(ch.name)}</b> a volé <b>${fmt(ch.dist)} m</b> sur la carte ${map.icon} ${map.name}.</p>
+      <p>Tu voles avec le même ciel et tu vois son vol en fantôme. Fais mieux !</p>
+      ${open ? '' : '<p class="note">Tu n\'as pas encore ouvert cette carte : tu peux quand même relever le défi, mais le vol ne comptera pas pour tes records.</p>'}`,
+      [{ label: 'Plus tard' }, { label: 'Relever le défi', ink: true, fn: () => { Sfx.unlock(); H.startFriend(ch); } }]);
+  }
+  function showCode(url) {
+    dialog(`<h2>Lien du défi</h2><p>Copie ce lien et envoie-le à ton ami :</p><textarea class="code" readonly>${esc(url)}</textarea>`, [{ label: 'Fermer', ink: true }]);
+    const ta = $('dialog-body').querySelector('textarea'); ta.focus(); ta.select();
+  }
+  function overlayOpen() { return mapsOpen() || !$('dialog').classList.contains('hidden'); }
+  function closeOverlays() { closeMaps(); closeDialog(); }
+
   function renderMenu() {
     renderProfile();
     if (currentTab === 'upgrades') renderUpgrades();
     else if (currentTab === 'skills') renderSkills();
     else if (currentTab === 'plane') renderPlane();
+    else if (currentTab === 'challenges') renderChallenges();
     else renderOptions();
   }
 
@@ -477,7 +653,7 @@
     currentTab = tab;
     previewSel = null; buyArmed = null;
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-    for (const t of ['upgrades', 'skills', 'plane', 'options']) $('tab-' + t).classList.toggle('hidden', t !== tab);
+    for (const t of TABS) $('tab-' + t).classList.toggle('hidden', t !== tab);
     renderMenu();
   }
 
@@ -570,9 +746,17 @@
   function hideResults() { $('results').classList.add('hidden'); }
 
   function showResults(r) {
+    const isDuel = r.kind === 'duel';
+    $('res-ledger').classList.toggle('hidden', isDuel);
+    $('btn-res-share').classList.toggle('hidden', !r.canShare);
+    if (isDuel) return showDuelResults(r);
     $('res-title').textContent = r.burnt ? 'Avion brûlé' : r.crashed ? 'Avion écrasé' : r.dist >= 1000 ? 'Vol incroyable' : r.dist >= 200 ? 'Beau vol' : 'Atterrissage';
     $('res-dist').textContent = `${fmt(r.dist)} m`;
-    $('res-record').classList.toggle('hidden', !r.newRecord);
+    const ex = r.extra || {};
+    const stamp = ex.race && ex.race.place === 1 ? 'Gagné !' : ex.friend && ex.friend.won ? 'Battu !' : r.newRecord ? 'Record !' : null;
+    $('res-record').textContent = stamp || '';
+    $('res-record').classList.toggle('hidden', !stamp);
+    $('res-record').classList.remove('long');
     $('res-money').textContent = `+${fmt(r.money)} $`;
     $('res-xp').textContent = `+${fmt(r.xp)} XP`;
     $('res-pickups').textContent = r.pickups;
@@ -588,9 +772,64 @@
       if (newSkills.length) notes.push(`À découvrir : ${newSkills.map(sk => sk.name).join(', ')}`);
     }
     if (r.newMap) notes.push(`Nouvelle carte ouverte : ${r.newMap.name}`);
+    if (ex.ghostBeat) notes.push(`Ton fantôme est battu (${fmt(ex.ghostBeat)} m)`);
     let html = notes.join('<br>');
     if (r.cosmetics && r.cosmetics.length) html += `<small>Nouveau dans l'onglet Avion : ${r.cosmetics.join(', ').toLowerCase()}</small>`;
     $('res-level').innerHTML = html;
+    // Bloc propre au mode
+    let x = '';
+    if (ex.race) {
+      const rc = ex.race;
+      x += `<div class="res-block"><div class="res-block-title">Course ${rc.league.icon} ${rc.league.name} : ${rc.place}${rc.place === 1 ? 'er' : 'e'} sur 4</div><ol class="podium">${rc.board.map(b => `<li class="${b.me ? 'me' : ''}" style="--ink:${b.ink}"><span>${esc(b.name)}</span><b>${fmt(b.dist)} m</b></li>`).join('')}</ol>`;
+      if (rc.firstWin) x += `<p class="res-win">Ligue ${rc.league.name} gagnée sur cette carte : +${rc.gems} 💎${rc.next ? `. La ligue ${rc.next.name} est ouverte.` : '. Tu es champion de cette carte !'}</p>`;
+      else if (rc.place > 1) x += `<p class="note">Il te manquait ${fmt(rc.board[0].dist - r.dist + 1)} m pour gagner.</p>`;
+      x += '</div>';
+    }
+    if (ex.daily) {
+      const dd = ex.daily;
+      x += `<div class="res-block"><div class="res-block-title">Défi du jour</div><ol class="targets small">${dd.targets.map((t, i) => `<li class="${dd.claimed > i ? 'done' : ''}"><span>${MEDALS[i]}</span>${fmt(t)} m</li>`).join('')}</ol>`;
+      x += dd.gained ? `<p class="res-win">${dd.gained} médaille${dd.gained > 1 ? 's' : ''} du jour : +${dd.gems} 💎${dd.streak > 1 ? `. Série de ${dd.streak} jours !` : ''}</p>` : dd.claimed >= 3 ? '<p class="note">Défi du jour terminé. Reviens demain pour un nouveau défi.</p>' : `<p class="note">Prochaine médaille à ${fmt(dd.targets[dd.claimed])} m. Ton meilleur aujourd'hui : ${fmt(dd.best)} m.</p>`;
+      x += '</div>';
+    }
+    if (ex.friend) {
+      const f = ex.friend;
+      x += `<div class="res-block"><div class="res-block-title">Défi de ${esc(f.name)} (${fmt(f.theirs)} m)</div><p class="${f.won ? 'res-win' : 'note'}">${f.won ? `Gagné, avec ${fmt(f.gap)} m d'avance ! Renvoie-lui ton vol pour lui répondre.` : `Perdu de ${fmt(f.gap)} m. Réessaie !`}</p></div>`;
+    }
+    if (r.chDone && r.chDone.length) x += chDoneHtml(r.chDone);
+    $('res-extra').innerHTML = x;
+    $('btn-res-again').firstChild.textContent = { race: 'Recourir ', daily: 'Réessayer ', friend: 'Réessayer ' }[r.kind] || 'Relancer ';
+    $('btn-res-hangar').firstChild.textContent = 'Retour au hangar ';
+    $('results').classList.remove('hidden');
+  }
+
+  function chDoneHtml(list) {
+    return `<div class="res-block ch-done"><div class="res-block-title">Défis réussis</div><ul>${list.map(c => `<li><span>${MEDALS[c.tier - 1]}</span>${c.ch.icon} ${c.ch.name} <b>+${c.gems} 💎</b>${c.rewards.length ? `<small>Nouvelle apparence : ${c.rewards.map(x => x.item.name).join(', ')}</small>` : ''}</li>`).join('')}</ul></div>`;
+  }
+
+  function showDuelResults(r) {
+    const du = r.duel, names = du.names;
+    $('res-title').textContent = `Manche ${r.round + 1} : ${names[r.player]}`;
+    $('res-dist').textContent = `${fmt(r.dist)} m`;
+    const tot = du.scores.map(a => a.reduce((x, y) => x + (y || 0), 0));
+    let stamp = null;
+    if (du.done) stamp = r.winner < 0 ? 'Égalité' : `${names[r.winner]} gagne !`;
+    $('res-record').textContent = stamp || '';
+    $('res-record').classList.toggle('hidden', !stamp);
+    $('res-record').classList.toggle('long', !!stamp && stamp.length > 9);
+    $('res-level').innerHTML = du.done
+      ? (r.winner < 0 ? 'Égalité parfaite !' : `${esc(names[r.winner])} gagne le duel de ${fmt(Math.abs(tot[0] - tot[1]))} m.`)
+      : `Au tour de ${esc(names[du.turn])}${du.turn === 1 ? ', même ciel que pour ' + esc(names[0]) : ''}.`;
+    let x = `<table class="duel-board"><thead><tr><th></th><th>Manche 1</th><th>Manche 2</th><th>Manche 3</th><th>Total</th></tr></thead><tbody>`;
+    for (let k = 0; k < 2; k++) {
+      x += `<tr class="${du.done && r.winner === k ? 'win' : ''}"><th>${esc(names[k])}</th>`;
+      for (let i = 0; i < 3; i++) x += `<td>${du.scores[k][i] != null ? fmt(du.scores[k][i]) + ' m' : '·'}</td>`;
+      x += `<td><b>${fmt(tot[k])} m</b></td></tr>`;
+    }
+    x += '</tbody></table>';
+    if (r.chDone && r.chDone.length) x += chDoneHtml(r.chDone);
+    $('res-extra').innerHTML = x;
+    $('btn-res-again').firstChild.textContent = du.done ? 'Revanche ' : `Au tour de ${names[du.turn]} `;
+    $('btn-res-hangar').firstChild.textContent = du.done ? 'Retour au hangar ' : 'Arrêter le duel ';
     $('results').classList.remove('hidden');
   }
 
@@ -627,17 +866,17 @@
     for (const k in hudCache) delete hudCache[k];
   }
 
-  function updateHud(p, stats, record, liveMoney) {
+  function updateHud(p, stats, record, liveMoney, extra) {
     const dist = Math.floor(p.maxX);
     setText('hud-dist', `${fmt(dist)} m`);
     const alt = Math.max(0, Math.round(p.y - G.Physics.ground(p.x)));
     const kmh = Math.round(Math.hypot(p.vx, p.vy) * 3.6);
     setText('hud-alt', `${alt} m de haut`);
     setText('hud-speed', `${kmh} km/h`);
-    const beat = dist > record && record > 0;
-    setText('hud-record', beat ? 'Nouveau record' : `Record ${fmt(record)} m`);
+    const beat = extra ? !!extra.beat : dist > record && record > 0;
+    setText('hud-record', extra ? extra.main : beat ? 'Nouveau record' : `Record ${fmt(record)} m`);
     if (hudCache.beat !== beat) { hudCache.beat = beat; $('hud-record').classList.toggle('beat', beat); }
-    setText('hud-money', p.diamonds ? `+${fmt(liveMoney)} $   +${p.diamonds} 💎` : `+${fmt(liveMoney)} $`);
+    setText('hud-money', extra && extra.sub ? extra.sub : p.diamonds ? `+${fmt(liveMoney)} $   +${p.diamonds} 💎` : `+${fmt(liveMoney)} $`);
     const frac = stats.tank > 0 ? p.fuel / stats.tank : 0;
     const off = (276.5 * (1 - frac)).toFixed(1);
     if (hudCache.off !== off) { hudCache.off = off; $('boost-ring-fg').style.strokeDashoffset = off; }
@@ -676,7 +915,7 @@
     $('btn-restart').addEventListener('click', () => H.restart());
     $('btn-quit').addEventListener('click', () => H.quit());
     $('btn-res-hangar').addEventListener('click', () => H.toHangar());
-    $('btn-res-again').addEventListener('click', () => H.play());
+    $('btn-res-again').addEventListener('click', () => H.again());
 
     $('tab-upgrades').addEventListener('click', e => {
       const b = e.target.closest('[data-buy]');
@@ -690,6 +929,10 @@
       else if ((b = e.target.closest('[data-unequip-id]'))) unequip(Save.data.slots.indexOf(b.dataset.unequipId));
     });
     $('tab-plane').addEventListener('click', onLook);
+    $('tab-challenges').addEventListener('click', onChallenges);
+    $('tab-challenges').addEventListener('change', e => { if (e.target.dataset.name != null) saveNames(); if (e.target.dataset.player != null) savePlayer(); });
+    $('btn-res-share').addEventListener('click', () => H.shareLast());
+    $('dialog').addEventListener('click', e => { if (e.target.id === 'dialog') closeDialog(); });
     $('btn-map').addEventListener('click', () => { Sfx.click(); renderMaps(); $('maps').classList.remove('hidden'); });
     $('btn-maps-close').addEventListener('click', () => $('maps').classList.add('hidden'));
     $('maps-list').addEventListener('click', e => {
@@ -714,11 +957,11 @@
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) boost.addEventListener(ev, () => press(false));
   }
 
-  const TABS = ['upgrades', 'skills', 'plane', 'options'];
+  const TABS = ['upgrades', 'skills', 'plane', 'challenges', 'options'];
   function cycleTab(d) { setTab(TABS[(TABS.indexOf(currentTab) + d + TABS.length) % TABS.length]); Sfx.click(); }
   function openMaps() { renderMaps(); $('maps').classList.remove('hidden'); }
   function closeMaps() { $('maps').classList.add('hidden'); }
   function mapsOpen() { return !$('maps').classList.contains('hidden'); }
 
-  G.UI = { init, cycleTab, openMaps, closeMaps, mapsOpen, fmt, toast, vibrate, renderMenu, showMenu, hideMenu, showPause, hidePause, showResults, hideResults, buildHudSkills, updateHud, hint };
+  G.UI = { init, cycleTab, openMaps, closeMaps, mapsOpen, overlayOpen, closeOverlays, showInvite, showCode, fmt, toast, vibrate, renderMenu, showMenu, hideMenu, showPause, hidePause, showResults, hideResults, buildHudSkills, updateHud, hint };
 })(window);

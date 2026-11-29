@@ -19,10 +19,17 @@
       skills: {},
       slots: [null, null, null, null, null],
       diamonds: 0,
-      settings: { sound: true, vibration: true },
+      settings: { sound: true, vibration: true, ghost: true },
       plane: { model: 'auto', color: 'blanc', pattern: 'none', trail: 'white', decal: 'none', effect: 'none', owned: [] },
       currentMap: 'prairie',
       maps: { prairie: { unlocked: true, best: 0, last: 0 } },
+      prestige: 0,
+      ch: { p: {}, t: {} },   // défis : progression et paliers atteints
+      counters: {},           // courses gagnées, défis du jour, duels…
+      race: {},               // meilleure ligue gagnée par carte (1 à 4)
+      daily: null,            // défi du jour en cours
+      ghosts: {},             // fantôme du record, par carte
+      duelNames: ['Joueur 1', 'Joueur 2'],
       updatedAt: 0,
     };
   }
@@ -45,7 +52,13 @@
     if (!out.maps[out.currentMap] || !out.maps[out.currentMap].unlocked) out.currentMap = 'prairie';
     out.slots = Array.isArray(obj.slots) ? obj.slots.slice(0, 5) : [null, null, null, null, null];
     while (out.slots.length < 5) out.slots.push(null);
-    for (const k of ['money', 'xp', 'record', 'totalDistance', 'runs', 'updatedAt', 'lastDistance', 'diamonds']) {
+    out.ch = Object.assign({ p: {}, t: {} }, obj.ch || {});
+    out.ch.p = Object.assign({}, out.ch.p); out.ch.t = Object.assign({}, out.ch.t);
+    out.counters = Object.assign({}, obj.counters || {});
+    out.race = Object.assign({}, obj.race || {});
+    out.ghosts = Object.assign({}, obj.ghosts || {});
+    if (!Array.isArray(out.duelNames) || out.duelNames.length !== 2) out.duelNames = ['Joueur 1', 'Joueur 2'];
+    for (const k of ['money', 'xp', 'record', 'totalDistance', 'runs', 'updatedAt', 'lastDistance', 'diamonds', 'prestige']) {
       out[k] = Number.isFinite(+out[k]) ? +out[k] : 0;
     }
     return out;
@@ -119,7 +132,7 @@
     },
 
     exportCode() {
-      const json = JSON.stringify(this.data);
+      const json = JSON.stringify(Object.assign({}, this.data, { ghosts: {} }));
       return 'AP1-' + btoa(unescape(encodeURIComponent(json)));
     },
 

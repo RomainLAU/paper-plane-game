@@ -89,6 +89,7 @@
   const SHADOW_DX = -0.45;
 
   function skyColors(y) {
+    if (TH.space) return { top: TH.sky[0], bottom: TH.sky[1] };
     const t1 = clamp(y / 200, 0, 1);          // jour -> haute altitude
     const t2 = clamp((y - 200) / 350, 0, 1);  // haute altitude -> espace (nuit étoilée)
     return {
@@ -105,8 +106,8 @@
     g.addColorStop(1, c.bottom);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
-    const starA = clamp((p.y - 140) / 220, 0, 1);
-    if (starA > 0) { drawStars(starA, time); drawMoon(starA); }
+    const starA = TH.space ? 1 : clamp((p.y - 140) / 220, 0, 1);
+    if (starA > 0) { drawStars(starA, time); if (TH.space) drawEarth(); else drawMoon(starA); }
     if (TH.aurora) drawAurora(time);
   }
 
@@ -152,7 +153,30 @@
     ctx.restore();
   }
 
+  // la Terre, vue depuis la Lune
+  function drawEarth() {
+    const x = W * 0.78, y = H * 0.2, r = Math.min(46, H * 0.09);
+    ctx.save();
+    const g = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 2.2);
+    g.addColorStop(0, 'rgba(120,180,255,0.3)'); g.addColorStop(1, 'rgba(120,180,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = '#2f73d6'; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    ctx.fillStyle = '#5bbf6a';
+    for (const [cx, cy, rx, ry, a] of [[-0.35, -0.25, 0.32, 0.22, 0.4], [0.3, 0.15, 0.25, 0.35, -0.3], [-0.1, 0.55, 0.3, 0.12, 0.1], [0.45, -0.5, 0.15, 0.1, 0]]) {
+      ctx.beginPath(); ctx.ellipse(x + cx * r, y + cy * r, rx * r, ry * r, a, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (const [cx, cy, rx] of [[0, -0.7, 0.5], [-0.5, 0.2, 0.25], [0.25, 0.45, 0.3]]) { ctx.beginPath(); ctx.ellipse(x + cx * r, y + cy * r, rx * r, 0.07 * r, 0.2, 0, Math.PI * 2); ctx.fill(); }
+    // nuit sur la moitié gauche
+    const sh = ctx.createLinearGradient(x - r, y, x + r, y);
+    sh.addColorStop(0, 'rgba(5,8,30,0.85)'); sh.addColorStop(0.45, 'rgba(5,8,30,0.35)'); sh.addColorStop(0.7, 'rgba(5,8,30,0)');
+    ctx.fillStyle = sh; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    ctx.restore();
+  }
+
   function drawSun(p, time) {
+    if (TH.space) return;
     const k = TH.sun || clamp((p.y - 120) / 150, 0, 1); // orage : soleil visible seulement au-dessus des nuages
     if (k <= 0) return;
     ctx.save();
@@ -213,6 +237,7 @@
   }
 
   function drawFarClouds() {
+    if (TH.space) return;
     const shift = cam.left * 1.2;
     for (let i = 0; i < 6; i++) {
       const span = W + 400;
@@ -291,6 +316,7 @@
   }
 
   function drawWorldClouds() {
+    if (TH.space) return;
     const cell = 55;
     const right = cam.left + W / cam.ppm;
     const top = cam.bottom + H / cam.ppm;
@@ -682,6 +708,7 @@
     else if (TH.id === 'city') cityDecor(time);
     else if (TH.id === 'volcano') volcanoDecor(time);
     else if (TH.id === 'ice') iceDecor(time);
+    else if (TH.id === 'moon') moonDecor(time);
     else prairieDecor(time);
     // Panneaux de distance
     const fs = clamp(cam.ppm * 0.7, 9, 16);
@@ -706,7 +733,8 @@
         ctx.fillText(label, x, y - ph - fs / 2 - 3);
       }
     }
-    if (state.record > 5) drawFlag(state.record, '#e2545e', 'Record');
+    if (state.flags) for (const f of state.flags) if (f.x > 5) drawFlag(f.x, f.color, f.label);
+    if (state.record > 5) drawFlag(state.record, '#e2545e', state.map && state.flags && state.flags.length && state.flags[0].label === 'Bronze' ? "Meilleur du jour" : 'Record');
     if (state.lastDistance > 5 && Math.abs(state.lastDistance - state.record) > 3) drawFlag(state.lastDistance, '#1d3487', 'Dernier vol');
   }
 
@@ -783,6 +811,7 @@
       if (pk.skin === 'pigeon') { drawPigeon(pk, x, y, time); continue; }
       if (pk.skin === 'owl') { drawOwl(pk, x, y, time); continue; }
       if (pk.skin === 'ash') { drawAsh(pk, x, y, time); continue; }
+      if (pk.skin === 'meteor') { drawMeteor(pk, x, y, time); continue; }
       if (SPECIAL[pk.type]) { SPECIAL[pk.type](pk, x, y, time); continue; }
       const isCoin = pk.type === 'coin';
       const R = Math.max(pk.r * cam.ppm, isCoin ? 9 : 15);
@@ -1405,6 +1434,68 @@
       grass: ['#f6fcff', '#d3e9f8'], edge: '#ffffff', soil: ['#a3c9ea', '#6a9cc9'], tuft: null, aurora: true },
   });
 
+  // ---- Lune
+  THEMES.moon = { id: 'moon', space: true, sky: ['#03041a', '#1b1f45'], sun: 0,
+    far: { color: '#3c4058', amp: 0.26, peaky: true }, mid: { color: '#5a5f78', amp: 0.13 },
+    grass: ['#c3c6d0', '#9a9eab'], edge: '#e4e6ec', soil: ['#7a7e8b', '#4a4d57'], tuft: null };
+  function drawMeteor(pk, x, y, time) {
+    const R = Math.max(pk.r * cam.ppm, 14);
+    if (pk.used) ctx.globalAlpha = 0.4;
+    // traînée de feu dans le sens opposé au mouvement
+    const ang = Math.atan2(-(pk.vy || 0), pk.vx || -1);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.PI);
+    const tail = R * 5;
+    const g = ctx.createLinearGradient(0, 0, tail, 0);
+    g.addColorStop(0, 'rgba(255,200,90,0.95)'); g.addColorStop(0.4, 'rgba(255,110,40,0.6)'); g.addColorStop(1, 'rgba(255,80,30,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(0, -R * 0.9); ctx.quadraticCurveTo(tail * 0.5, -R * (0.5 + 0.15 * Math.sin(time * 20 + pk.phase)), tail, 0); ctx.quadraticCurveTo(tail * 0.5, R * 0.5, 0, R * 0.9); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // le caillou
+    ctx.fillStyle = '#5b4a45';
+    ctx.beginPath();
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2, rr = R * (0.8 + 0.25 * hash(i + pk.phase * 3));
+      if (i === 0) ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ff9a3c'; ctx.globalAlpha *= 0.8;
+    ctx.beginPath(); ctx.arc(x + R * 0.25, y - R * 0.2, R * 0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3a2e2b'; ctx.globalAlpha = pk.used ? 0.4 : 1;
+    ctx.beginPath(); ctx.arc(x - R * 0.3, y + R * 0.2, R * 0.18, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  function drawLander(x) {
+    const ppm = cam.ppm, bx = sx(x), by = sy(ground(x)), u = ppm;
+    if (bx < -6 * u || bx > W + 6 * u) return;
+    groundShadow(x, 4, 2);
+    ctx.strokeStyle = '#9aa0ad'; ctx.lineWidth = Math.max(1.5, 0.12 * u);
+    ctx.beginPath(); ctx.moveTo(bx - 1.2 * u, by - 1.2 * u); ctx.lineTo(bx - 2 * u, by); ctx.moveTo(bx + 1.2 * u, by - 1.2 * u); ctx.lineTo(bx + 2 * u, by); ctx.stroke();
+    ctx.fillStyle = '#e0b84a'; ctx.fillRect(bx - 1.4 * u, by - 2 * u, 2.8 * u, 1 * u);
+    ctx.fillStyle = '#d7d9e0'; ctx.beginPath(); ctx.moveTo(bx - 1 * u, by - 2 * u); ctx.lineTo(bx - 0.8 * u, by - 3.3 * u); ctx.lineTo(bx + 0.9 * u, by - 3.3 * u); ctx.lineTo(bx + 1.1 * u, by - 2 * u); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1d243d'; ctx.fillRect(bx - 0.4 * u, by - 3 * u, 0.8 * u, 0.5 * u);
+    ctx.strokeStyle = '#d7d9e0'; ctx.beginPath(); ctx.moveTo(bx + 0.6 * u, by - 3.3 * u); ctx.lineTo(bx + 0.9 * u, by - 4.2 * u); ctx.stroke();
+  }
+  function drawMoonFlag(x, seed) {
+    const ppm = cam.ppm, bx = sx(x), by = sy(ground(x));
+    ctx.fillStyle = '#d7d9e0'; ctx.fillRect(bx - 0.06 * ppm, by - 3 * ppm, 0.12 * ppm, 3 * ppm);
+    const cols = [['#e2545e', '#ffffff', '#3d8ff0'], ['#ffd23f', '#1d3487', '#ffd23f'], ['#5be37a', '#ffffff', '#e2545e']][seed % 3];
+    for (let k = 0; k < 3; k++) { ctx.fillStyle = cols[k]; ctx.fillRect(bx, by - 3 * ppm + k * 0.4 * ppm, 1.8 * ppm, 0.4 * ppm); }
+  }
+  function moonDecor(time) {
+    const right = cam.left + W / cam.ppm;
+    for (let i = Math.max(1, Math.floor(cam.left / 6) - 1); i <= Math.ceil(right / 6) + 1; i++) {
+      const h = hash(i * 4.1 + 9), x = i * 6 + hash(i + 0.7) * 4;
+      if (x < 8) continue;
+      if (h < 0.28) drawRock(x, 0.3 + hash(i * 1.9) * 0.6, h < 0.14 ? '#8d919e' : '#a7abb6');
+    }
+    for (let i = Math.floor(cam.left / 90) - 1; i <= Math.ceil(right / 90) + 1; i++) {
+      if (i < 1) continue;
+      const h = hash(i * 6.6 + 1);
+      if (h < 0.3) drawLander(i * 90 + 40 + hash(i) * 20);
+      else if (h < 0.6) drawMoonFlag(i * 90 + 30 + hash(i * 3) * 30, i);
+    }
+  }
+
   // ---- Aurores boréales (dans le ciel de la banquise)
   function drawAurora(time) {
     ctx.save();
@@ -1895,6 +1986,54 @@
     }
   }
 
+  // ---- Fantômes et rivaux : avions transparents avec une étiquette
+  function ghostTag(x, y, name, ink, alpha) {
+    ctx.font = 'bold 12px Atkinson, system-ui, sans-serif';
+    const tw = ctx.measureText(name).width + 14;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(251,252,255,0.92)';
+    roundRect(x - tw / 2, y - 9, tw, 18, 3); ctx.fill();
+    ctx.fillStyle = ink; ctx.fillRect(x - tw / 2, y - 9, 4, 18);
+    ctx.fillStyle = '#1d3487'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(name, x + 2, y + 1);
+    ctx.globalAlpha = 1;
+  }
+  function drawGhosts(list, me, time) {
+    if (!list) return;
+    const L = planeSize() * 0.92;
+    for (const g of list) {
+      const x = sx(g.x), y = sy(g.y);
+      const on = x > -L && x < W + L && y > -L && y < H + L;
+      if (on) {
+        ctx.save();
+        ctx.globalAlpha = 0.5;
+        ctx.translate(x, y); ctx.rotate(-g.a);
+        if (g.c & 2) {
+          ctx.fillStyle = 'rgba(255,140,40,0.8)';
+          const f = 0.7 + Math.random() * 0.5;
+          ctx.beginPath(); ctx.moveTo(-L * 0.42, -L * 0.06); ctx.lineTo(-L * (0.42 + 0.45 * f), 0); ctx.lineTo(-L * 0.42, L * 0.06); ctx.fill();
+        }
+        G.Planes.draw(ctx, L, g.look, time, g.c & 1 ? 1 : 0, false);
+        ctx.restore();
+        // l'étiquette s'efface quand le fantôme est collé à ton avion
+        const near = Math.hypot(x - sx(me.x), y - sy(me.y));
+        ghostTag(x, y - L * 0.62, g.name, g.ink, clamp(near / 50, 0.25, 1));
+      } else {
+        // hors de l'écran : repère sur le bord, avec l'écart en mètres
+        // (loin des boutons du bas et des étiquettes du haut)
+        const ex = clamp(x, 90, W - 150), ey = clamp(y, 110, H - 150);
+        const dx = Math.round(g.x - me.x);
+        const label = `${g.name} ${dx >= 0 ? '+' : '−'}${Math.abs(dx).toLocaleString('fr-FR')} m`;
+        const ang = Math.atan2(y - ey, x - ex);
+        ctx.save(); ctx.translate(ex + Math.cos(ang) * 46, ey + Math.sin(ang) * 22); ctx.rotate(ang);
+        ctx.globalAlpha = 0.85; ctx.fillStyle = g.ink;
+        ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-4, -7); ctx.lineTo(-4, 7); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        ghostTag(ex, ey, label, g.ink, 0.9);
+      }
+    }
+  }
+
   function drawTrail(trail, look, time) {
     if (trail.length < 2) return;
     const pts = trail.map(t => ({ x: sx(t.x), y: sy(t.y) }));
@@ -2012,6 +2151,7 @@
     drawTrail(st.trail, st.look, st.time);
     if (st.trailFx) G.Trails.draw(ctx, st.trailFx, st.look.trail, { sx, sy, ppm: cam.ppm }, st.time);
     drawParticles(st.particles);
+    drawGhosts(st.ghosts, p, st.time);
     if (st.floaters) drawFloaters(st.floaters);
     let angle;
     if (p.state === 'aim') angle = st.aim && st.aim.active ? st.aim.angle : 0.2;

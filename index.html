@@ -63,14 +63,16 @@
       <h2 id="res-title">Atterrissage</h2>
       <div id="res-dist" class="res-dist">0 m</div>
       <div id="res-record" class="stamp hidden">Record !</div>
-      <dl class="ledger">
+      <dl class="ledger" id="res-ledger">
         <dt>Argent gagné</dt><dd id="res-money">+0 $</dd>
         <dt>Expérience</dt><dd id="res-xp">+0 XP</dd>
         <dt>Bonus attrapés</dt><dd id="res-pickups">0</dd>
         <dt id="res-dia-label" class="hidden">Diamants</dt><dd id="res-diamonds" class="hidden">+0 💎</dd>
       </dl>
       <div id="res-level" class="teacher"></div>
+      <div id="res-extra"></div>
       <div class="actions">
+        <button class="btn btn-quiet hidden" id="btn-res-share">Défier un ami avec ce vol</button>
         <button class="btn" id="btn-res-hangar">Retour au hangar <kbd>Échap</kbd></button>
         <button class="btn btn-ink" id="btn-res-again">Relancer <kbd>Entrée</kbd></button>
       </div>
@@ -84,6 +86,7 @@
         <div class="grade" title="Ton niveau">
           <span class="grade-label">niveau</span>
           <span id="m-level" class="grade-num">1</span>
+          <span id="m-class" class="grade-class"></span>
         </div>
         <div class="xp" title="Expérience vers le niveau suivant">
           <div class="xp-bar"><div id="m-xp-bar"></div></div>
@@ -104,6 +107,7 @@
         <section class="tab-content" id="tab-upgrades" role="tabpanel"></section>
         <section class="tab-content hidden" id="tab-skills" role="tabpanel"></section>
         <section class="tab-content hidden" id="tab-plane" role="tabpanel"></section>
+        <section class="tab-content hidden" id="tab-challenges" role="tabpanel"></section>
         <section class="tab-content hidden" id="tab-options" role="tabpanel"></section>
         <footer class="page-foot">
           <button class="map-tag" id="btn-map"><span class="map-tag-label">Carte</span><span id="m-map">🌾 Prairie</span><kbd>C</kbd></button>
@@ -115,6 +119,7 @@
       <button class="tab active" data-tab="upgrades" role="tab">Améliorations</button>
       <button class="tab" data-tab="skills" role="tab">Compétences<span class="dot hidden" id="skills-dot"></span></button>
       <button class="tab" data-tab="plane" role="tab">Avion<span class="dot hidden" id="plane-dot"></span></button>
+      <button class="tab" data-tab="challenges" role="tab">Défis et modes<span class="dot hidden" id="ch-dot"></span></button>
       <button class="tab" data-tab="options" role="tab">Options</button>
     </nav>
   </div>
@@ -125,6 +130,14 @@
       <h2 id="maps-title">Choisir une carte</h2>
       <ul id="maps-list" class="maps-list"></ul>
       <div class="actions"><button class="btn" id="btn-maps-close">Fermer <kbd>Échap</kbd></button></div>
+    </div>
+  </div>
+
+  <!-- ===================== Fenêtre (invitation à un défi, lien à copier) ===================== -->
+  <div id="dialog" class="overlay hidden">
+    <div class="sheet" role="dialog">
+      <div id="dialog-body"></div>
+      <div class="actions" id="dialog-actions"></div>
     </div>
   </div>
 
@@ -141,6 +154,8 @@
   <script src="js/maps.js"></script>
   <script src="js/planes.js"></script>
   <script src="js/trails.js"></script>
+  <script src="js/modes.js"></script>
+  <script src="js/challenges.js"></script>
   <script src="js/save.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/render.js"></script>

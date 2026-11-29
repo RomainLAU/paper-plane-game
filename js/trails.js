@@ -32,13 +32,13 @@
   const PART = {
     smoke: 'smoke', feather: 'feather', pixel: 'pixel', bubbles: 'bubble', hearttrail: 'heart', ink: 'drop',
     sparkle: 'spark', confetti: 'confetti', stardust: 'stardust', snowflakes: 'snow', leaves: 'leaf', petals: 'petal',
-    notes: 'note', cranes: 'crane',
+    notes: 'note', cranes: 'crane', medals: 'note', starstrail: 'stardust',
   };
   const isFlame = tr => tr.fx === 'flame';
   const isBolt = tr => tr.fx === 'bolt';
-  const partKind = tr => (isFlame(tr) ? 'flamebit' : PART[tr.id]);
+  const partKind = tr => (isFlame(tr) ? null : PART[tr.id]); // flammes : le panache du réacteur suffit
   // traînées dessinées en trait continu le long du chemin de l'avion
-  function isLine(tr) { return !partKind(tr) && !isBolt(tr); }
+  function isLine(tr) { return !partKind(tr) && !isBolt(tr) && !isFlame(tr); }
 
   const CONFETTI = ['#ff5d8a', '#ffd23f', '#3dd6f0', '#5be37a', '#b46cff', '#ff8a2b'];
 
@@ -99,7 +99,7 @@
       c: kind === 'confetti' ? CONFETTI[Math.floor(Math.random() * CONFETTI.length)]
         : kind === 'leaf' ? (tr.colors || ['#e8822e'])[Math.floor(Math.random() * (tr.colors || [1]).length)]
         : kind === 'petal' ? (tr.colors || ['#ffc9dc'])[Math.floor(Math.random() * (tr.colors || [1]).length)] : null,
-      g: Math.random() < 0.5 ? '♪' : '♫',
+      g: tr.glyphs ? tr.glyphs[Math.floor(Math.random() * tr.glyphs.length)] : Math.random() < 0.5 ? '♪' : '♫',
     });
   }
 
@@ -194,8 +194,8 @@
         }
         case 'stardust': {
           ctx.globalAlpha = a * (0.5 + 0.5 * Math.sin(time * 9 + q.seed * 30));
-          ctx.fillStyle = q.seed > 0.66 ? '#9fd3ff' : '#fff3a0';
-          star4(ctx, x, y, s);
+          ctx.fillStyle = tr.id === 'starstrail' ? (q.seed > 0.5 ? '#ffe14d' : '#ffffff') : q.seed > 0.66 ? '#9fd3ff' : '#fff3a0';
+          star4(ctx, x, y, tr.id === 'starstrail' ? s * 1.5 : s);
           break;
         }
         case 'crane': drawCrane(ctx, x, y, s, Math.sin(time * 11 + q.seed * 9), a); break;
