@@ -108,10 +108,6 @@ La progression est enregistrée automatiquement à la fin de chaque vol, dans le
 
 ⚠️ Sur iPhone (Safari), les données d'un site non visité pendant 7 jours peuvent être effacées : **ajoute le jeu à l'écran d'accueil** (Partager → « Sur l'écran d'accueil »), ce qui supprime cette limite. Dans **Options**, un **code de sauvegarde** peut être exporté/importé pour ne jamais rien perdre (ou changer d'appareil).
 
-## Autre jeu : ✏️ Saut de ligne
-Dans le dossier [`saut-de-ligne/`](saut-de-ligne/README.md) : un jeu de plateforme rythmique dans le même cahier. Un carré de papier avance tout seul et saute en musique par-dessus les piques. 4 niveaux, mode avion, gravité inversée, entraînement avec drapeaux, musique générée.
-En local : `http://localhost:8000/saut-de-ligne/` (avec le serveur ci-dessous) ; en ligne : `https://<utilisateur>.github.io/paper-plane-game/saut-de-ligne/`.
-
 ## Lancer en local
 Le jeu peut s'ouvrir directement (`index.html`), mais pour profiter du mode hors-ligne/installable il faut un serveur :
 
